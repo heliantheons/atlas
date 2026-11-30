@@ -31,6 +31,6 @@
     "typescript-eslint": "^8.57.0"
   },
   "dependencies": {
-    "@heliantheons/aegis-ts": "^1.3.3"
+    "@heliantheons/aegis-ts": "^2.0.0"
   }
 }

@@ -10,7 +10,7 @@
     "./styles/*": "./src/styles/*"
   },
   "dependencies": {
-    "@heliantheons/aegis-ts": "^1.3.3",
+    "@heliantheons/aegis-ts": "^2.0.0",
     "ahooks": "^3.7.8",
     "axios": "^1.7.7",
     "lucide-react": "^1.25.0",
