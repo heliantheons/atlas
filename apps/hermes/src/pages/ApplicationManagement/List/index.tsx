@@ -80,7 +80,7 @@ export function List() {
             <Select<'id' | 'name'>
               value={searchBy}
               onChange={value => value && setSearchBy(value)}
-              classNames={{ trigger: styles.searchType }}
+              classes={{ trigger: styles.searchType }}
               options={[
                 { label: '按名称', value: 'name' },
                 { label: '按标识', value: 'id' },

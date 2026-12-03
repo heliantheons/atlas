@@ -239,7 +239,7 @@ function DurationInput({
           setUnit(nextUnit)
           onChange(visibleValue == null ? undefined : visibleValue * nextFactor)
         }}
-        classNames={{ trigger: 'w-20' }}
+        classes={{ trigger: 'w-20' }}
         options={DURATION_UNITS.map(item => ({ value: item.value, label: item.label }))}
       />
     </div>

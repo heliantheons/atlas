@@ -224,9 +224,8 @@ export function ChallengeSettingsPanel({
         }}
         title="删除 Challenge 策略"
         description="删除后服务将回退到默认行为。"
-        cancelText="取消"
-        confirmText="删除"
-        onConfirm={() => void remove()}
+        cancel={{ label: '取消' }}
+        confirm={{ label: '删除', onClick: () => void remove() }}
       />
     </div>
   )

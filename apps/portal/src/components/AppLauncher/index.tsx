@@ -37,7 +37,7 @@ export function AppLauncher({ open, onClose }: AppLauncherProps) {
       }}
       title="前往系统或功能"
       description="搜索 Atlas 中注册的管理入口。"
-      classNames={{ content: styles.dialog }}
+      classes={{ content: styles.dialog }}
     >
       <div className={styles.searchRow}>
         <Input

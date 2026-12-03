@@ -172,9 +172,8 @@ export function List() {
         }}
         title="删除邮件模板"
         description={`“${pendingDelete?.name ?? ''}”删除后无法恢复，现有调用也会失败。`}
-        cancelText="取消"
-        confirmText="删除模板"
-        onConfirm={() => void remove()}
+        cancel={{ label: '取消' }}
+        confirm={{ label: '删除模板', onClick: () => void remove() }}
       />
     </div>
   )
