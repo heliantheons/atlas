@@ -180,7 +180,7 @@ export function Detail() {
         onOpenChange={setPreviewOpen}
         title={previewSubject || '渲染预览'}
         description="以下内容来自 Chaos 的真实模板渲染结果。"
-        classNames={{ content: styles.previewDialog }}
+        classes={{ content: styles.previewDialog }}
       >
         {previewing ? (
           <div className={styles.previewLoading}>

@@ -473,9 +473,8 @@ export function DomainSettings() {
         }}
         title="删除身份源配置"
         description="应用将不能再选择这个身份源。"
-        cancelText="取消"
-        confirmText="删除"
-        onConfirm={() => void deleteConfig()}
+        cancel={{ label: '取消' }}
+        confirm={{ label: '删除', onClick: () => void deleteConfig() }}
       />
       <Dialog
         open={pendingKeyDelete !== null}
@@ -484,9 +483,8 @@ export function DomainSettings() {
         }}
         title="删除 IDP 凭据"
         description="使用此凭据的第三方登录会立即失败。"
-        cancelText="取消"
-        confirmText="删除"
-        onConfirm={() => void deleteKey()}
+        cancel={{ label: '取消' }}
+        confirm={{ label: '删除', onClick: () => void deleteKey() }}
       />
     </div>
   )

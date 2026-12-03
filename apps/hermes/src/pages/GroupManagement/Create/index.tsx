@@ -68,7 +68,7 @@ export function Create() {
                   onChange={field.onChange}
                   disabled={servicesLoading}
                   placeholder="选择当前域中的服务"
-                  triggerProps={{ id: 'group-service' }}
+                  id="group-service"
                   options={(services ?? []).map(service => ({
                     label: service.name || service.service_id,
                     value: service.service_id,

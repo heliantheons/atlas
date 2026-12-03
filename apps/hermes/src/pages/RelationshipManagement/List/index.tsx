@@ -263,7 +263,7 @@ export function List() {
               <Select<string>
                 value={selectedServiceId}
                 onChange={value => setSelectedServiceId(value ?? 'all')}
-                classNames={{ trigger: 'w-52' }}
+                classes={{ trigger: 'w-52' }}
                 options={[
                   { label: '全部当前域服务', value: 'all' },
                   ...(services ?? []).map(service => ({
@@ -276,7 +276,7 @@ export function List() {
             <Select<string>
               value={subjectType}
               onChange={value => setSubjectType(value ?? 'all')}
-              classNames={{ trigger: 'w-40' }}
+              classes={{ trigger: 'w-40' }}
               options={[
                 { label: '全部主体', value: 'all' },
                 { label: '用户', value: 'user' },

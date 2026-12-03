@@ -34,7 +34,7 @@ export function CanvasHeader(props: CanvasHeaderProps) {
             value={props.selectedServiceId ?? null}
             onChange={value => props.onServiceChange(value ?? undefined)}
             placeholder="选择服务"
-            classNames={{ trigger: 'w-52' }}
+            classes={{ trigger: 'w-52' }}
             options={props.services.map(service => ({
               label: service.name,
               value: service.service_id,

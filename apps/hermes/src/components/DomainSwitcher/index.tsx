@@ -154,7 +154,7 @@ export function DomainSwitcher({ currentDomainId }: DomainSwitcherProps) {
         }
         items={menuItems}
         align="start"
-        classNames={{ content: styles.menu }}
+        classes={{ content: styles.menu }}
       />
 
       <DomainDialog

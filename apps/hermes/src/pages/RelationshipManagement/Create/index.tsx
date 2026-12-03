@@ -87,7 +87,7 @@ export function Create() {
                     value={field.value || null}
                     onChange={field.onChange}
                     placeholder="请选择服务"
-                    triggerProps={{ id: 'relationship-service' }}
+                    id="relationship-service"
                     options={(services ?? []).map(service => ({
                       label: service.name,
                       value: service.service_id,
@@ -111,7 +111,7 @@ export function Create() {
                   value={field.value}
                   onChange={field.onChange}
                   placeholder="请选择主体类型"
-                  triggerProps={{ id: 'subject-type' }}
+                  id="subject-type"
                   options={[
                     { label: '用户', value: 'user' },
                     { label: '组', value: 'group' },
@@ -146,7 +146,7 @@ export function Create() {
                   value={field.value}
                   onChange={field.onChange}
                   placeholder="请选择对象类型"
-                  triggerProps={{ id: 'object-type' }}
+                  id="object-type"
                   options={[
                     { label: '资源', value: 'resource' },
                     { label: '组', value: 'group' },
