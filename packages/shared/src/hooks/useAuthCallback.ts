@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAtlasAuth } from './useAtlasAuth'
 
@@ -6,7 +6,7 @@ import { useAtlasAuth } from './useAtlasAuth'
 export function useAuthCallback(options?: { defaultPath?: string }) {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
-  const { handleCallback } = useAtlasAuth()
+  const { handleCallback, cancelAuthorization, login } = useAtlasAuth()
   const [processing, setProcessing] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const defaultPath = options?.defaultPath ?? '/'
@@ -23,22 +23,21 @@ export function useAuthCallback(options?: { defaultPath?: string }) {
 
     window.history.replaceState({}, '', window.location.pathname)
 
-    if (errorParam) {
-      setError(errorDesc || errorParam)
-      setProcessing(false)
+    if (errorParam || !code) {
+      cancelAuthorization(errorParam ? (state ?? '') : undefined)
+        .then(() => {
+          setError(errorDesc || errorParam || '缺少授权码，请重新登录')
+          setProcessing(false)
+        })
+        .catch((e: unknown) => {
+          setError(e instanceof Error ? e.message : errorDesc || errorParam || '授权已取消')
+          setProcessing(false)
+        })
       return
     }
 
-    if (!code) {
-      console.log('[Atlas:Auth] useAuthCallback: no code in URL')
-      setProcessing(false)
-      return
-    }
-
-    console.log('[Atlas:Auth] useAuthCallback: exchanging code for tokens...')
     handleCallback(code, state ?? undefined)
       .then(result => {
-        console.log('[Atlas:Auth] useAuthCallback: success, result=', result)
         navigate(result.returnTo || defaultPath, { replace: true })
       })
       .catch((e: unknown) => {
@@ -48,5 +47,14 @@ export function useAuthCallback(options?: { defaultPath?: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  return { processing, error }
+  const retry = useCallback(() => {
+    setError(null)
+    setProcessing(true)
+    login(defaultPath).catch((e: unknown) => {
+      setError(e instanceof Error ? e.message : '重新发起登录失败')
+      setProcessing(false)
+    })
+  }, [defaultPath, login])
+
+  return { processing, error, retry }
 }

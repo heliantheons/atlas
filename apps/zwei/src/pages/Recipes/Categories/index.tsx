@@ -1,9 +1,7 @@
-import { Card, Table, Button, Space, Input, Tag } from 'antd'
-import type { ColumnsType } from 'antd/es/table'
-import { PlusOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons'
+import { useMemo, useState } from 'react'
+import { Button, Card, Input, Table, Tag } from '@heliannuuthus/ui'
+import { Pencil, Plus, Search, Trash2 } from 'lucide-react'
 import styles from './index.module.scss'
-
-const { Search } = Input
 
 interface Category {
   id: string
@@ -58,58 +56,44 @@ const mockCategories: Category[] = [
 ]
 
 export function Categories() {
-  const columns: ColumnsType<Category> = [
+  const [keyword, setKeyword] = useState('')
+
+  const filteredCategories = useMemo(() => {
+    const term = keyword.trim().toLowerCase()
+    if (!term) return mockCategories
+    return mockCategories.filter(
+      item =>
+        item.name.toLowerCase().includes(term) || item.description.toLowerCase().includes(term)
+    )
+  }, [keyword])
+
+  const columns: Table.Column<Category>[] = [
+    { key: 'id', header: 'ID', accessor: 'id', width: 80 },
+    { key: 'name', header: '分类名称', accessor: 'name', width: 150 },
+    { key: 'description', header: '描述', accessor: 'description', width: 220 },
     {
-      title: 'ID',
-      dataIndex: 'id',
-      key: 'id',
-      width: 80,
-    },
-    {
-      title: '分类名称',
-      dataIndex: 'name',
-      key: 'name',
-      width: 150,
-    },
-    {
-      title: '描述',
-      dataIndex: 'description',
-      key: 'description',
-      width: 200,
-    },
-    {
-      title: '菜谱数量',
-      dataIndex: 'recipeCount',
       key: 'recipeCount',
+      header: '菜谱数量',
+      accessor: 'recipeCount',
       width: 120,
-      render: (count: number) => <Tag color="blue">{count}</Tag>,
-      sorter: (a, b) => a.recipeCount - b.recipeCount,
+      render: (_, row) => <Tag type="info">{row.recipeCount}</Tag>,
+      sortable: (a, b) => a.recipeCount - b.recipeCount,
     },
+    { key: 'order', header: '排序', accessor: 'order', width: 80 },
+    { key: 'createdAt', header: '创建时间', accessor: 'createdAt', width: 120 },
     {
-      title: '排序',
-      dataIndex: 'order',
-      key: 'order',
-      width: 80,
-    },
-    {
-      title: '创建时间',
-      dataIndex: 'createdAt',
-      key: 'createdAt',
-      width: 120,
-    },
-    {
-      title: '操作',
       key: 'action',
+      header: '操作',
       width: 150,
       render: () => (
-        <Space size="small">
-          <Button type="link" icon={<EditOutlined />} size="small">
-            编辑
+        <div className={styles.rowActions}>
+          <Button variant="ghost" size="sm">
+            <Pencil aria-hidden="true" /> 编辑
           </Button>
-          <Button type="link" danger icon={<DeleteOutlined />} size="small">
-            删除
+          <Button variant="ghost" size="sm" className={styles.dangerBtn}>
+            <Trash2 aria-hidden="true" /> 删除
           </Button>
-        </Space>
+        </div>
       ),
     },
   ]
@@ -119,22 +103,25 @@ export function Categories() {
       <Card>
         <div className={styles.header}>
           <h2>分类管理</h2>
-          <Space>
-            <Search placeholder="搜索分类" style={{ width: 300 }} allowClear />
-            <Button type="primary" icon={<PlusOutlined />}>
-              新建分类
+          <div className={styles.controls}>
+            <Input
+              className={styles.searchInput}
+              prefix={<Search aria-hidden="true" />}
+              placeholder="搜索分类"
+              value={keyword}
+              onChange={event => setKeyword(event.target.value)}
+            />
+            <Button>
+              <Plus aria-hidden="true" /> 新建分类
             </Button>
-          </Space>
+          </div>
         </div>
         <Table
           columns={columns}
-          dataSource={mockCategories}
+          data={filteredCategories}
           rowKey="id"
           pagination={{
-            total: mockCategories.length,
-            pageSize: 10,
-            showSizeChanger: true,
-            showTotal: total => `共 ${total} 条`,
+            summary: total => `共 ${total} 条`,
           }}
         />
       </Card>

@@ -1,8 +1,7 @@
-import { Card, Table, Tag, Input } from 'antd'
-import type { ColumnsType } from 'antd/es/table'
+import { useMemo, useState } from 'react'
+import { Card, Input, Table, Tag } from '@heliannuuthus/ui'
+import { Search } from 'lucide-react'
 import styles from './index.module.scss'
-
-const { Search } = Input
 
 interface Favorite {
   id: string
@@ -22,7 +21,7 @@ const mockFavorites: Favorite[] = [
     recipeId: '1',
     recipeTitle: '宫保鸡丁',
     recipeCategory: '川菜',
-    createdAt: '2024-01-20 10:30:00',
+    createdAt: '2024-01-20 14:30:00',
   },
   {
     id: '2',
@@ -31,7 +30,7 @@ const mockFavorites: Favorite[] = [
     recipeId: '2',
     recipeTitle: '番茄鸡蛋面',
     recipeCategory: '面食',
-    createdAt: '2024-01-20 09:15:00',
+    createdAt: '2024-01-19 10:15:00',
   },
   {
     id: '3',
@@ -40,7 +39,7 @@ const mockFavorites: Favorite[] = [
     recipeId: '3',
     recipeTitle: '红烧肉',
     recipeCategory: '家常菜',
-    createdAt: '2024-01-19 16:45:00',
+    createdAt: '2024-01-19 09:20:00',
   },
   {
     id: '4',
@@ -49,7 +48,7 @@ const mockFavorites: Favorite[] = [
     recipeId: '5',
     recipeTitle: '日式寿司',
     recipeCategory: '日料',
-    createdAt: '2024-01-19 14:20:00',
+    createdAt: '2024-01-18 18:45:00',
   },
   {
     id: '5',
@@ -63,50 +62,33 @@ const mockFavorites: Favorite[] = [
 ]
 
 export function Favorites() {
-  const columns: ColumnsType<Favorite> = [
+  const [keyword, setKeyword] = useState('')
+
+  const filteredFavorites = useMemo(() => {
+    const term = keyword.trim().toLowerCase()
+    if (!term) return mockFavorites
+    return mockFavorites.filter(
+      item =>
+        item.userName.toLowerCase().includes(term) ||
+        item.userId.toLowerCase().includes(term) ||
+        item.recipeTitle.toLowerCase().includes(term)
+    )
+  }, [keyword])
+
+  const columns: Table.Column<Favorite>[] = [
+    { key: 'id', header: 'ID', accessor: 'id', width: 80 },
+    { key: 'userId', header: '用户ID', accessor: 'userId', width: 100 },
+    { key: 'userName', header: '用户名', accessor: 'userName', width: 120 },
+    { key: 'recipeId', header: '菜谱ID', accessor: 'recipeId', width: 100 },
+    { key: 'recipeTitle', header: '菜谱名称', accessor: 'recipeTitle', width: 150 },
     {
-      title: 'ID',
-      dataIndex: 'id',
-      key: 'id',
-      width: 80,
-    },
-    {
-      title: '用户ID',
-      dataIndex: 'userId',
-      key: 'userId',
-      width: 100,
-    },
-    {
-      title: '用户名',
-      dataIndex: 'userName',
-      key: 'userName',
-      width: 120,
-    },
-    {
-      title: '菜谱ID',
-      dataIndex: 'recipeId',
-      key: 'recipeId',
-      width: 100,
-    },
-    {
-      title: '菜谱名称',
-      dataIndex: 'recipeTitle',
-      key: 'recipeTitle',
-      width: 150,
-    },
-    {
-      title: '分类',
-      dataIndex: 'recipeCategory',
       key: 'recipeCategory',
+      header: '分类',
+      accessor: 'recipeCategory',
       width: 100,
-      render: (category: string) => <Tag>{category}</Tag>,
+      render: (_, row) => <Tag>{row.recipeCategory}</Tag>,
     },
-    {
-      title: '收藏时间',
-      dataIndex: 'createdAt',
-      key: 'createdAt',
-      width: 180,
-    },
+    { key: 'createdAt', header: '收藏时间', accessor: 'createdAt', width: 180 },
   ]
 
   return (
@@ -114,17 +96,20 @@ export function Favorites() {
       <Card>
         <div className={styles.header}>
           <h2>收藏管理</h2>
-          <Search placeholder="搜索用户或菜谱" style={{ width: 300 }} allowClear />
+          <Input
+            className={styles.searchInput}
+            prefix={<Search aria-hidden="true" />}
+            placeholder="搜索用户或菜谱"
+            value={keyword}
+            onChange={event => setKeyword(event.target.value)}
+          />
         </div>
         <Table
           columns={columns}
-          dataSource={mockFavorites}
+          data={filteredFavorites}
           rowKey="id"
           pagination={{
-            total: mockFavorites.length,
-            pageSize: 10,
-            showSizeChanger: true,
-            showTotal: total => `共 ${total} 条`,
+            summary: total => `共 ${total} 条`,
           }}
         />
       </Card>

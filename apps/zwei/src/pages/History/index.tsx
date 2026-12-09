@@ -1,12 +1,9 @@
-import { Card, Table, Tag, Space, Input, DatePicker } from 'antd'
-import type { ColumnsType } from 'antd/es/table'
-import dayjs from 'dayjs'
+import { useMemo, useState } from 'react'
+import { Card, DateRangePicker, Input, type PickerRangeValue, Table, Tag } from '@heliannuuthus/ui'
+import { Search } from 'lucide-react'
 import styles from './index.module.scss'
 
-const { Search } = Input
-const { RangePicker } = DatePicker
-
-interface History {
+interface HistoryItem {
   id: string
   userId: string
   userName: string
@@ -17,7 +14,7 @@ interface History {
   duration: number
 }
 
-const mockHistory: History[] = [
+const mockHistory: HistoryItem[] = [
   {
     id: '1',
     userId: 'user001',
@@ -70,59 +67,62 @@ const mockHistory: History[] = [
   },
 ]
 
+const parseTimestamp = (value: string) => new Date(value.replace(' ', 'T')).getTime()
+
 export function History() {
-  const columns: ColumnsType<History> = [
+  const [keyword, setKeyword] = useState('')
+  const [dateRange, setDateRange] = useState<PickerRangeValue<Date> | undefined>(undefined)
+
+  const filteredHistory = useMemo(() => {
+    const term = keyword.trim().toLowerCase()
+    const [start, end] = dateRange ?? [undefined, undefined]
+    const startMs = start
+      ? new Date(start.getFullYear(), start.getMonth(), start.getDate()).getTime()
+      : null
+    const endMs = end
+      ? new Date(end.getFullYear(), end.getMonth(), end.getDate(), 23, 59, 59, 999).getTime()
+      : null
+
+    return mockHistory.filter(item => {
+      const ts = parseTimestamp(item.viewTime)
+      if (startMs !== null && ts < startMs) return false
+      if (endMs !== null && ts > endMs) return false
+      if (!term) return true
+      return (
+        item.userName.toLowerCase().includes(term) ||
+        item.userId.toLowerCase().includes(term) ||
+        item.recipeTitle.toLowerCase().includes(term)
+      )
+    })
+  }, [keyword, dateRange])
+
+  const columns: Table.Column<HistoryItem>[] = [
+    { key: 'id', header: 'ID', accessor: 'id', width: 80 },
+    { key: 'userId', header: '用户ID', accessor: 'userId', width: 100 },
+    { key: 'userName', header: '用户名', accessor: 'userName', width: 120 },
+    { key: 'recipeId', header: '菜谱ID', accessor: 'recipeId', width: 100 },
+    { key: 'recipeTitle', header: '菜谱名称', accessor: 'recipeTitle', width: 150 },
     {
-      title: 'ID',
-      dataIndex: 'id',
-      key: 'id',
-      width: 80,
-    },
-    {
-      title: '用户ID',
-      dataIndex: 'userId',
-      key: 'userId',
-      width: 100,
-    },
-    {
-      title: '用户名',
-      dataIndex: 'userName',
-      key: 'userName',
-      width: 120,
-    },
-    {
-      title: '菜谱ID',
-      dataIndex: 'recipeId',
-      key: 'recipeId',
-      width: 100,
-    },
-    {
-      title: '菜谱名称',
-      dataIndex: 'recipeTitle',
-      key: 'recipeTitle',
-      width: 150,
-    },
-    {
-      title: '分类',
-      dataIndex: 'recipeCategory',
       key: 'recipeCategory',
+      header: '分类',
+      accessor: 'recipeCategory',
       width: 100,
-      render: (category: string) => <Tag>{category}</Tag>,
+      render: (_, row) => <Tag>{row.recipeCategory}</Tag>,
     },
     {
-      title: '浏览时间',
-      dataIndex: 'viewTime',
       key: 'viewTime',
+      header: '浏览时间',
+      accessor: 'viewTime',
       width: 180,
-      sorter: (a, b) => dayjs(a.viewTime).unix() - dayjs(b.viewTime).unix(),
+      sortable: (a, b) => parseTimestamp(a.viewTime) - parseTimestamp(b.viewTime),
     },
     {
-      title: '停留时长',
-      dataIndex: 'duration',
       key: 'duration',
+      header: '停留时长',
+      accessor: 'duration',
       width: 120,
-      render: (duration: number) => `${Math.floor(duration / 60)} 分 ${duration % 60} 秒`,
-      sorter: (a, b) => a.duration - b.duration,
+      render: (_, row) => `${Math.floor(row.duration / 60)} 分 ${row.duration % 60} 秒`,
+      sortable: (a, b) => a.duration - b.duration,
     },
   ]
 
@@ -131,20 +131,23 @@ export function History() {
       <Card>
         <div className={styles.header}>
           <h2>浏览历史</h2>
-          <Space>
-            <RangePicker />
-            <Search placeholder="搜索用户或菜谱" style={{ width: 300 }} allowClear />
-          </Space>
+          <div className={styles.controls}>
+            <DateRangePicker value={dateRange} onChange={setDateRange} placeholder="选择日期范围" />
+            <Input
+              className={styles.searchInput}
+              prefix={<Search aria-hidden="true" />}
+              placeholder="搜索用户或菜谱"
+              value={keyword}
+              onChange={event => setKeyword(event.target.value)}
+            />
+          </div>
         </div>
         <Table
           columns={columns}
-          dataSource={mockHistory}
+          data={filteredHistory}
           rowKey="id"
           pagination={{
-            total: mockHistory.length,
-            pageSize: 10,
-            showSizeChanger: true,
-            showTotal: total => `共 ${total} 条`,
+            summary: total => `共 ${total} 条`,
           }}
         />
       </Card>

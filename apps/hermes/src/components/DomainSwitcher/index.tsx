@@ -135,6 +135,7 @@ export function DomainSwitcher({ currentDomainId }: DomainSwitcherProps) {
 
   return (
     <>
+      <span className={styles.contextLabel}>工作域</span>
       <DropdownMenu
         open={open}
         onOpenChange={nextOpen => {
@@ -146,9 +147,9 @@ export function DomainSwitcher({ currentDomainId }: DomainSwitcherProps) {
             type="button"
             variant="ghost"
             className={styles.trigger}
-            aria-label={`Hermes 管理后台，当前域：${currentDomain?.name ?? currentDomainId}，切换域`}
+            aria-label={`当前工作域：${currentDomain?.name ?? currentDomainId}，切换工作域`}
           >
-            <span className={styles.triggerName}>Hermes 管理后台</span>
+            <span className={styles.triggerName}>{currentDomain?.name ?? currentDomainId}</span>
             <ChevronDown className={styles.chevron} aria-hidden="true" />
           </Button>
         }

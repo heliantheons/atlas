@@ -1,10 +1,8 @@
-import { useState } from 'react'
-import { Card, Tabs, Table, Button, Space, Input } from 'antd'
-import type { ColumnsType } from 'antd/es/table'
-import { PlusOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons'
+import { useMemo, useState } from 'react'
+import { useLocation } from 'react-router-dom'
+import { Button, Card, Input, Table, Tabs } from '@heliannuuthus/ui'
+import { Pencil, Plus, Search, Trash2 } from 'lucide-react'
 import styles from './index.module.scss'
-
-const { Search } = Input
 
 interface TagItem {
   id: string
@@ -45,140 +43,103 @@ const mockTags: Record<string, TagItem[]> = {
   ],
 }
 
+const TAB_CONFIG = [
+  { value: 'cuisine', label: '菜系标签', searchPlaceholder: '搜索标签', createLabel: '新建标签' },
+  { value: 'flavor', label: '口味标签', searchPlaceholder: '搜索标签', createLabel: '新建标签' },
+  { value: 'scene', label: '场景标签', searchPlaceholder: '搜索标签', createLabel: '新建标签' },
+  { value: 'taboo', label: '禁忌选项', searchPlaceholder: '搜索选项', createLabel: '新建选项' },
+] as const
+
+const resolveTabFromPath = (pathname: string) => {
+  const segment = pathname.split('/')[2]
+  if (segment && segment in mockTags) return segment
+  return 'cuisine'
+}
+
 export function Tags() {
-  const [activeTab, setActiveTab] = useState('cuisine')
+  const location = useLocation()
+  const [activeTab, setActiveTab] = useState<string>(() => resolveTabFromPath(location.pathname))
+  const [keyword, setKeyword] = useState('')
 
-  const getColumns = (_type: string): ColumnsType<TagItem> => [
-    {
-      title: 'ID',
-      dataIndex: 'id',
-      key: 'id',
-      width: 80,
-    },
-    {
-      title: '标签名称',
-      dataIndex: 'name',
-      key: 'name',
-      width: 150,
-    },
-    {
-      title: '使用次数',
-      dataIndex: 'usageCount',
-      key: 'usageCount',
-      width: 120,
-      sorter: (a, b) => a.usageCount - b.usageCount,
-    },
-    {
-      title: '创建时间',
-      dataIndex: 'createdAt',
-      key: 'createdAt',
-      width: 120,
-    },
-    {
-      title: '操作',
-      key: 'action',
-      width: 150,
-      render: (_, _record) => (
-        <Space size="small">
-          <Button type="link" icon={<EditOutlined />} size="small">
-            编辑
-          </Button>
-          <Button type="link" danger icon={<DeleteOutlined />} size="small">
-            删除
-          </Button>
-        </Space>
-      ),
-    },
-  ]
+  const columns: Table.Column<TagItem>[] = useMemo(
+    () => [
+      { key: 'id', header: 'ID', accessor: 'id', width: 80 },
+      { key: 'name', header: '标签名称', accessor: 'name', width: 150 },
+      {
+        key: 'usageCount',
+        header: '使用次数',
+        accessor: 'usageCount',
+        width: 120,
+        sortable: (a, b) => a.usageCount - b.usageCount,
+      },
+      { key: 'createdAt', header: '创建时间', accessor: 'createdAt', width: 120 },
+      {
+        key: 'action',
+        header: '操作',
+        width: 150,
+        render: () => (
+          <div className={styles.rowActions}>
+            <Button variant="ghost" size="sm">
+              <Pencil aria-hidden="true" /> 编辑
+            </Button>
+            <Button variant="ghost" size="sm" className={styles.dangerBtn}>
+              <Trash2 aria-hidden="true" /> 删除
+            </Button>
+          </div>
+        ),
+      },
+    ],
+    []
+  )
 
-  const tabItems = [
-    {
-      key: 'cuisine',
-      label: '菜系标签',
-      children: (
-        <div>
+  const tabItems = TAB_CONFIG.map(tab => {
+    const term = keyword.trim().toLowerCase()
+    const rows = (mockTags[tab.value] ?? []).filter(item =>
+      term ? item.name.toLowerCase().includes(term) : true
+    )
+
+    return {
+      value: tab.value,
+      label: tab.label,
+      content: (
+        <div className={styles.tabPanel}>
           <div className={styles.toolbar}>
-            <Search placeholder="搜索标签" style={{ width: 300 }} allowClear />
-            <Button type="primary" icon={<PlusOutlined />}>
-              新建标签
+            <Input
+              className={styles.searchInput}
+              prefix={<Search aria-hidden="true" />}
+              placeholder={tab.searchPlaceholder}
+              value={keyword}
+              onChange={event => setKeyword(event.target.value)}
+            />
+            <Button>
+              <Plus aria-hidden="true" /> {tab.createLabel}
             </Button>
           </div>
           <Table
-            columns={getColumns('cuisine')}
-            dataSource={mockTags.cuisine}
+            columns={columns}
+            data={rows}
             rowKey="id"
-            pagination={{ pageSize: 10 }}
+            pagination={{ summary: total => `共 ${total} 条` }}
           />
         </div>
       ),
-    },
-    {
-      key: 'flavor',
-      label: '口味标签',
-      children: (
-        <div>
-          <div className={styles.toolbar}>
-            <Search placeholder="搜索标签" style={{ width: 300 }} allowClear />
-            <Button type="primary" icon={<PlusOutlined />}>
-              新建标签
-            </Button>
-          </div>
-          <Table
-            columns={getColumns('flavor')}
-            dataSource={mockTags.flavor}
-            rowKey="id"
-            pagination={{ pageSize: 10 }}
-          />
-        </div>
-      ),
-    },
-    {
-      key: 'scene',
-      label: '场景标签',
-      children: (
-        <div>
-          <div className={styles.toolbar}>
-            <Search placeholder="搜索标签" style={{ width: 300 }} allowClear />
-            <Button type="primary" icon={<PlusOutlined />}>
-              新建标签
-            </Button>
-          </div>
-          <Table
-            columns={getColumns('scene')}
-            dataSource={mockTags.scene}
-            rowKey="id"
-            pagination={{ pageSize: 10 }}
-          />
-        </div>
-      ),
-    },
-    {
-      key: 'taboo',
-      label: '禁忌选项',
-      children: (
-        <div>
-          <div className={styles.toolbar}>
-            <Search placeholder="搜索选项" style={{ width: 300 }} allowClear />
-            <Button type="primary" icon={<PlusOutlined />}>
-              新建选项
-            </Button>
-          </div>
-          <Table
-            columns={getColumns('taboo')}
-            dataSource={mockTags.taboo}
-            rowKey="id"
-            pagination={{ pageSize: 10 }}
-          />
-        </div>
-      ),
-    },
-  ]
+    }
+  })
 
   return (
     <div className={styles.container}>
       <Card>
-        <h2>标签管理</h2>
-        <Tabs activeKey={activeTab} items={tabItems} onChange={setActiveTab} />
+        <h2 className={styles.title}>标签管理</h2>
+        <Tabs
+          value={activeTab}
+          items={tabItems}
+          onChange={value => {
+            if (value) {
+              setActiveTab(value)
+              setKeyword('')
+            }
+          }}
+        />
       </Card>
     </div>
   )

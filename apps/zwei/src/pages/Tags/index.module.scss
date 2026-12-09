@@ -2,9 +2,36 @@
   padding: 0;
 }
 
+.title {
+  margin: 0 0 16px;
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.tabPanel {
+  padding-top: 12px;
+}
+
 .toolbar {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
+  gap: 12px;
   margin-bottom: 16px;
+}
+
+.searchInput {
+  width: 280px;
+}
+
+.rowActions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.dangerBtn {
+  color: var(--destructive);
 }

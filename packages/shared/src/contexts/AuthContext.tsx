@@ -1,7 +1,12 @@
 import { createContext, useContext, useRef, useState, useCallback, useEffect } from 'react'
 import { useLocation } from 'react-router-dom'
 import type { CallbackResult, IDTokenClaims } from '@heliantheons/aegis-ts'
-import { getAuth, getAuthorizeOptions, getConfiguredAudienceKeys } from '../config/auth'
+import {
+  getAuth,
+  getAuthorizeOptions,
+  getConfiguredAudienceKeys,
+  getLogoutUrl,
+} from '../config/auth'
 
 export interface AtlasAuthContextValue {
   isAuthenticated: boolean
@@ -11,7 +16,8 @@ export interface AtlasAuthContextValue {
   initialize: () => Promise<void>
   login: (returnTo?: string) => Promise<void>
   handleCallback: (code: string, state?: string) => Promise<CallbackResult>
-  logout: () => Promise<void>
+  cancelAuthorization: (state?: string) => Promise<void>
+  logout: (returnTo?: string) => Promise<void>
   getAccessToken: (audience?: string) => Promise<string | null>
 }
 
@@ -27,8 +33,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [error, setError] = useState<string | null>(null)
   const [user, setUser] = useState<IDTokenClaims | null>(null)
 
+  const isAuthenticatedRef = useRef(false)
+  const loggingOutRef = useRef(false)
+  isAuthenticatedRef.current = isAuthenticated
+
   const initialize = useCallback(async () => {
-    if (isAuthenticated) {
+    if (loggingOutRef.current) return
+    if (isAuthenticatedRef.current) {
       setIsLoading(false)
       return
     }
@@ -82,9 +93,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setIsAuthenticated(false)
       setUser(null)
     } finally {
-      setIsLoading(false)
+      if (!loggingOutRef.current) {
+        setIsLoading(false)
+      }
     }
-  }, [auth, isAuthenticated])
+  }, [auth])
 
   const login = useCallback(
     async (returnTo?: string) => {
@@ -127,29 +140,40 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [auth]
   )
 
-  const logout = useCallback(async () => {
-    try {
-      await auth.logout()
-      setIsAuthenticated(false)
-      setUser(null)
-      setError(null)
-    } catch {
-      setIsAuthenticated(false)
-      setUser(null)
-    }
-  }, [auth])
+  const cancelAuthorization = useCallback(
+    async (state?: string) => {
+      await auth.cancelAuthorization(state)
+    },
+    [auth]
+  )
+
+  const logout = useCallback(
+    async (returnTo?: string) => {
+      loggingOutRef.current = true
+      setIsLoading(true)
+      try {
+        await auth.logout()
+      } finally {
+        setIsAuthenticated(false)
+        setUser(null)
+        setError(null)
+        window.location.assign(getLogoutUrl(returnTo))
+      }
+    },
+    [auth]
+  )
 
   const getAccessToken = useCallback(
     async (audience?: string) => {
       try {
         const token = await auth.getAccessToken(audience)
-        if (!token && !audience && isAuthenticated) setIsAuthenticated(false)
+        if (!token && !audience && isAuthenticatedRef.current) setIsAuthenticated(false)
         return token ?? null
       } catch {
         return null
       }
     },
-    [auth, isAuthenticated]
+    [auth]
   )
 
   const isCallbackRoute = location.pathname === '/auth/callback'
@@ -163,6 +187,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const onLogin = () =>
       auth.getUser().then(u => {
+        if (u) setIsAuthenticated(true)
         setUser(u)
       })
     const offLogin = auth.on('login', onLogin)
@@ -184,6 +209,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     initialize,
     login,
     handleCallback,
+    cancelAuthorization,
     logout,
     getAccessToken,
   }

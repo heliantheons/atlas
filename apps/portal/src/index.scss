@@ -1,25 +1,4 @@
 :root {
-  --atlas-command: #0b4fbd;
-  --atlas-primary: #1677ff;
-  --atlas-primary-hover: #0958d9;
-  --atlas-primary-soft: #eaf3ff;
-  --atlas-signal: #6ba6ff;
-  --atlas-ink: #1d2633;
-  --atlas-muted: #657287;
-  --atlas-canvas: #eef5fc;
-  --atlas-surface: #ffffff;
-  --atlas-border: #e6eaf0;
-  --atlas-border-strong: #dfe5ee;
-  --atlas-radius-sm: 10px;
-  --atlas-radius-md: 16px;
-  --atlas-radius-lg: 24px;
-  --atlas-radius-pill: 999px;
-  --atlas-display:
-    'SF Pro Display', 'SF Pro SC', -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif;
-  --atlas-font:
-    'SF Pro Text', 'SF Pro SC', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC',
-    'Hiragino Sans GB', 'Microsoft YaHei', Arial, sans-serif;
-  --atlas-mono: 'IBM Plex Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
   color: var(--atlas-ink);
   font-family: var(--atlas-font);
   font-synthesis: none;
@@ -28,41 +7,43 @@
   -moz-osx-font-smoothing: grayscale;
 }
 
-* {
-  box-sizing: border-box;
-}
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
 
-html {
-  width: 100%;
-  min-width: 320px;
-  min-height: 100%;
-  background: var(--atlas-canvas);
-  scroll-behavior: smooth;
-}
+  html {
+    width: 100%;
+    min-width: 320px;
+    min-height: 100%;
+    background: var(--atlas-canvas);
+    scroll-behavior: smooth;
+  }
 
-body {
-  width: 100%;
-  min-width: 320px;
-  min-height: 100%;
-  margin: 0;
-  background: var(--atlas-canvas);
-}
+  body {
+    width: 100%;
+    min-width: 320px;
+    min-height: 100%;
+    margin: 0;
+    background: var(--atlas-canvas);
+  }
 
-button,
-input,
-textarea,
-select {
-  font: inherit;
-}
+  button,
+  input,
+  textarea,
+  select {
+    font: inherit;
+  }
 
-button,
-a {
-  -webkit-tap-highlight-color: transparent;
-}
+  button,
+  a {
+    -webkit-tap-highlight-color: transparent;
+  }
 
-#root {
-  width: 100%;
-  min-height: 100dvh;
+  #root {
+    width: 100%;
+    min-height: 100dvh;
+  }
 }
 
 ::selection {

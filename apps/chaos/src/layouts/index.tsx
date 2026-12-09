@@ -12,11 +12,10 @@ const navItems: OperationsNavItem[] = [
 export function ChaosLayout() {
   return (
     <OperationsShell
-      appName="Chaos"
-      appDescription="投递与对象存储"
-      brandMark={<img src="/chaos.svg" alt="" aria-hidden="true" />}
+      application="chaos"
+      appName="消息与文件"
       navItems={navItems}
-      userMenu={<UserMenu brandColor="#68a7ff" showNotifications={false} />}
+      userMenu={<UserMenu compact />}
     />
   )
 }

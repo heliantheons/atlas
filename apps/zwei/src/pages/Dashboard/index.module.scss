@@ -1,13 +1,58 @@
 .container {
-  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
 }
 
-.statsRow {
-  margin-bottom: 24px;
+.title {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--foreground);
 }
 
-.cardsRow {
-  margin-top: 24px;
+.statsGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.statCard {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.statLabel {
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+
+.statValue {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--foreground);
+
+  &[data-tone='danger'] {
+    color: var(--destructive);
+  }
+
+  &[data-tone='success'] {
+    color: var(--success);
+  }
+
+  &[data-tone='brand'] {
+    color: var(--primary);
+  }
+}
+
+.statIcon {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
 }
 
 .moduleCard {
@@ -15,9 +60,9 @@
 }
 
 .moduleList {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
 }
 
 .moduleItem {
@@ -25,32 +70,49 @@
   align-items: center;
   gap: 16px;
   padding: 12px;
-  border-radius: 8px;
+  border-radius: 10px;
+  color: inherit;
+  text-decoration: none;
   transition: background-color 0.2s ease;
 
   &:hover {
-    background-color: #fafafa;
+    background-color: var(--muted);
   }
 }
 
 .moduleIcon {
-  font-size: 24px;
-  color: #b83f37;
+  width: 22px;
+  height: 22px;
+  color: var(--primary);
   flex-shrink: 0;
 }
 
 .moduleInfo {
   flex: 1;
+  min-width: 0;
 }
 
 .moduleName {
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 600;
-  color: #171717;
+  color: var(--foreground);
   margin-bottom: 4px;
 }
 
 .moduleDesc {
-  font-size: 14px;
-  color: #a3a3a3;
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+
+@media (max-width: 1024px) {
+  .statsGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .statsGrid,
+  .moduleList {
+    grid-template-columns: 1fr;
+  }
 }
