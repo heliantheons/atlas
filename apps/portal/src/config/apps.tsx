@@ -11,6 +11,7 @@ import {
   Tags,
   Users,
 } from 'lucide-react'
+import { getAtlasApplicationUrl, getBrandLogoUrl } from '@atlas/shared'
 import { PRODUCT_BRAND_COLORS } from '@atlas/ui/brand-colors'
 
 export interface AtlasCapability {
@@ -25,7 +26,6 @@ export interface AtlasAppManifest {
   id: string
   name: string
   category: string
-  mood: string
   description: string
   logo: string
   origin: string
@@ -58,10 +58,9 @@ export const atlasApps: AtlasAppManifest[] = [
     id: 'hermes',
     name: 'Hermes',
     category: '身份与权限',
-    mood: '秩序、信任与边界',
     description: '管理身份、应用、服务与访问关系',
-    logo: '/hermes.svg',
-    origin: 'https://hermes.heliannuuthus.com',
+    logo: getBrandLogoUrl('hermes')!,
+    origin: new URL(getAtlasApplicationUrl('hermes')).origin,
     homePath: '/',
     color: PRODUCT_BRAND_COLORS.hermes,
     tint: '#fff1e8',
@@ -86,10 +85,9 @@ export const atlasApps: AtlasAppManifest[] = [
     id: 'chaos',
     name: 'Chaos',
     category: '消息与文件',
-    mood: '在混乱中建立结构',
     description: '集中处理消息模板、发送任务与文件',
-    logo: '/chaos.svg',
-    origin: 'https://chaos.heliannuuthus.com',
+    logo: getBrandLogoUrl('chaos')!,
+    origin: new URL(getAtlasApplicationUrl('chaos')).origin,
     homePath: '/dashboard',
     color: PRODUCT_BRAND_COLORS.chaos,
     tint: '#f0f2f5',
@@ -102,10 +100,9 @@ export const atlasApps: AtlasAppManifest[] = [
     id: 'zwei',
     name: 'Zwei',
     category: '内容与推荐',
-    mood: '温暖、鲜活、有食欲',
     description: '运营菜谱、内容标签与个性化推荐',
-    logo: '/zwei.svg',
-    origin: 'https://zwei.heliannuuthus.com',
+    logo: getBrandLogoUrl('zwei')!,
+    origin: new URL(getAtlasApplicationUrl('zwei')).origin,
     homePath: '/',
     color: PRODUCT_BRAND_COLORS.zwei,
     tint: '#fff0ee',

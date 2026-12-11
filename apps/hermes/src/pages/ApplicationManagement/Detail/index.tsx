@@ -49,7 +49,7 @@ import {
   Tag,
   toast,
 } from '@heliannuuthus/ui'
-import { formatDateTime } from '@atlas/shared'
+import { formatDateTime, resolveBrandLogoUrl } from '@atlas/shared'
 import { FormField } from '@/components/forms/FormField'
 import { useAppNavigate, useDomainId } from '@/contexts/DomainContext'
 import { applicationApi, domainApi } from '@/services'
@@ -599,11 +599,14 @@ export function Detail() {
       <header className={styles.pageHeader}>
         <div className={styles.pageTitle}>
           <span className="flex size-13 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-primary/10 text-primary">
-            {data.logo_url ? (
-              <img src={data.logo_url} alt="" className="size-full object-cover" />
-            ) : (
-              <AppWindow />
-            )}
+            {(() => {
+              const resolvedLogo = resolveBrandLogoUrl(data.logo_url, data.app_id)
+              return resolvedLogo ? (
+                <img src={resolvedLogo} alt="" className="size-full object-contain" />
+              ) : (
+                <AppWindow />
+              )
+            })()}
           </span>
           <div className={styles.pageTitleText}>
             <h1>{data.name || data.app_id}</h1>
@@ -830,7 +833,7 @@ export function Detail() {
                 <ServicePermissionsView
                   appId={appId!}
                   appName={data.name}
-                  appLogoUrl={data.logo_url}
+                  appLogoUrl={resolveBrandLogoUrl(data.logo_url, data.app_id)}
                   data={serviceRelations ?? []}
                   loading={relationsLoading}
                   error={relationsError}

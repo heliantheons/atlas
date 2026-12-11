@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useRequest } from 'ahooks'
-import { ArrowRight, KeyRound, Network, Plus, RotateCcw } from 'lucide-react'
+import { ArrowRight, Layers3, Plus } from 'lucide-react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Alert, Button, Empty, Spinner } from '@heliannuuthus/ui'
 import { DomainDialog, type DomainDialogState } from '@/components/DomainSwitcher/DomainDialog'
@@ -9,8 +9,8 @@ import type { Domain } from '@/types'
 import styles from './index.module.scss'
 
 const sectionLabels: Record<string, string> = {
-  applications: '应用目录',
-  services: '服务边界',
+  applications: '应用管理',
+  services: '服务管理',
   groups: '用户组',
 }
 
@@ -29,107 +29,70 @@ export function DomainPicker() {
   }
 
   return (
-    <div className={styles.wrapper}>
-      <header className={styles.productBar}>
-        <div className={styles.productIdentity}>
-          <span className={styles.productMark}>H</span>
-          <span>
-            <strong>Hermes</strong>
-            <small>IDENTITY OPERATIONS</small>
-          </span>
+    <section className={styles.workspace} aria-labelledby="domains-title">
+      <header className={styles.intro}>
+        <div>
+          <h1 id="domains-title">选择工作域</h1>
+          <p>选择一个工作域，管理其中的应用、服务与访问权限。</p>
         </div>
-        <span
-          className={styles.apiState}
-          data-state={error ? 'error' : loading ? 'loading' : 'ready'}
-        >
-          <i />
-          {error ? 'API unavailable' : loading ? 'Checking API' : 'API connected'}
-        </span>
+        <Button onClick={() => setDialogState({ mode: 'create' })}>
+          <Plus aria-hidden="true" />
+          创建工作域
+        </Button>
       </header>
-
-      <main className={styles.workspace}>
-        <section className={styles.intro}>
-          <div>
-            <span className={styles.eyebrow}>CONTROL PLANE / DOMAIN REGISTRY</span>
-            <h1>选择身份隔离边界</h1>
-            <p>每个域独立管理应用、服务、身份源、用户组与授权关系。</p>
-          </div>
-          <Button onClick={() => setDialogState({ mode: 'create' })}>
-            <Plus />
-            创建域
-          </Button>
-        </section>
-
-        <div className={styles.contextStrip}>
-          <span>
-            <Network />
-            已登记 <strong>{loading ? '—' : domains.length}</strong> 个域
-          </span>
-          <span>
-            <KeyRound />
-            {nextSection ? `进入后打开：${sectionLabels[nextSection]}` : '进入后打开：域运行总览'}
-          </span>
+      {error ? (
+        <Alert
+          variant="error"
+          title="工作域加载失败"
+          description="暂时无法读取工作域，请稍后重试。"
+          action={
+            <Button variant="outline" onClick={refresh}>
+              重试
+            </Button>
+          }
+        />
+      ) : loading ? (
+        <div className={styles.loading} role="status">
+          <Spinner />
+          <span>正在加载工作域…</span>
         </div>
-
-        {error ? (
-          <Alert
-            variant="warning"
-            title="域目录暂时无法加载"
-            description="请确认 Hermes 管理接口可用后重试。"
-            action={
-              <Button variant="outline" size="sm" onClick={refresh}>
-                <RotateCcw />
-                重新加载
-              </Button>
-            }
-          />
-        ) : null}
-
-        <section className={styles.directory} aria-labelledby="domain-directory-title">
-          <header className={styles.directoryHeader}>
-            <div>
-              <span>01</span>
-              <h2 id="domain-directory-title">域目录</h2>
-            </div>
-            <small>选择一条边界进入工作区</small>
-          </header>
-
-          {loading ? (
-            <div className={styles.loading} aria-label="正在加载域目录">
-              <Spinner className="size-7" />
-            </div>
-          ) : domains.length ? (
-            <ol className={styles.domainList}>
-              {domains.map((domain, index) => (
-                <li key={domain.domain_id}>
-                  <button type="button" onClick={() => openDomain(domain)}>
-                    <span className={styles.rowIndex}>{String(index + 1).padStart(2, '0')}</span>
-                    <span className={styles.rowContent}>
-                      <strong>{domain.name || domain.domain_id}</strong>
-                      <span>{domain.description || '尚未补充域说明'}</span>
-                    </span>
-                    <code>{domain.domain_id}</code>
-                    <ArrowRight />
-                  </button>
-                </li>
-              ))}
-            </ol>
-          ) : (
-            <Empty
-              title="尚未登记身份域"
-              description="创建第一个域，开始配置应用与服务边界。"
-              icon={<Network className="size-8" />}
-              actions={
-                <Button onClick={() => setDialogState({ mode: 'create' })}>
-                  <Plus />
-                  创建域
-                </Button>
-              }
-            />
-          )}
-        </section>
-      </main>
-
+      ) : domains.length ? (
+        <div className={styles.domainGrid}>
+          {domains.map(domain => (
+            <button
+              key={domain.domain_id}
+              type="button"
+              className={styles.domainCard}
+              onClick={() => openDomain(domain)}
+            >
+              <span className={styles.domainIcon}>
+                <Layers3 aria-hidden="true" />
+              </span>
+              <span className={styles.domainTitle}>{domain.name || domain.domain_id}</span>
+              <code>{domain.domain_id}</code>
+              <span className={styles.description}>
+                {domain.description || '暂未添加工作域说明'}
+              </span>
+              <span className={styles.enter}>
+                {nextSection ? `前往${sectionLabels[nextSection]}` : '进入工作域'}
+                <ArrowRight aria-hidden="true" />
+              </span>
+            </button>
+          ))}
+        </div>
+      ) : (
+        <Empty
+          icon={<Layers3 />}
+          title="还没有工作域"
+          description="创建工作域，将应用、服务和访问权限组织在一起。"
+          actions={
+            <Button onClick={() => setDialogState({ mode: 'create' })}>
+              <Plus />
+              创建工作域
+            </Button>
+          }
+        />
+      )}
       <DomainDialog
         state={dialogState}
         onOpenChange={open => !open && setDialogState(null)}
@@ -138,6 +101,6 @@ export function DomainPicker() {
           openDomain(domain)
         }}
       />
-    </div>
+    </section>
   )
 }

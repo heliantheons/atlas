@@ -1,9 +1,7 @@
-import { Card, Table, Tag, Space, Input, Button, Select } from 'antd'
-import type { ColumnsType } from 'antd/es/table'
-import { EyeOutlined } from '@ant-design/icons'
+import { useMemo, useState } from 'react'
+import { Button, Card, Input, Select, Table, Tag, type TagType } from '@heliannuuthus/ui'
+import { Eye, Search } from 'lucide-react'
 import styles from './index.module.scss'
-
-const { Search } = Input
 
 interface RecommendLog {
   id: string
@@ -59,68 +57,58 @@ const mockRecommendLogs: RecommendLog[] = [
   },
 ]
 
+const scoreRangeOptions = [
+  { label: '高分推荐 (≥0.9)', value: 'high' },
+  { label: '中等推荐 (0.8-0.9)', value: 'medium' },
+  { label: '低分推荐 (<0.8)', value: 'low' },
+]
+
 export function Recommend() {
-  const columns: ColumnsType<RecommendLog> = [
+  const [keyword, setKeyword] = useState('')
+  const [scoreRange, setScoreRange] = useState<string | null>(null)
+
+  const filteredLogs = useMemo(() => {
+    const term = keyword.trim().toLowerCase()
+    return mockRecommendLogs.filter(item => {
+      if (scoreRange === 'high' && item.score < 0.9) return false
+      if (scoreRange === 'medium' && (item.score < 0.8 || item.score >= 0.9)) return false
+      if (scoreRange === 'low' && item.score >= 0.8) return false
+      if (!term) return true
+      return (
+        item.userName.toLowerCase().includes(term) ||
+        item.userId.toLowerCase().includes(term) ||
+        item.recipeTitle.toLowerCase().includes(term)
+      )
+    })
+  }, [keyword, scoreRange])
+
+  const columns: Table.Column<RecommendLog>[] = [
+    { key: 'id', header: 'ID', accessor: 'id', width: 80 },
+    { key: 'userId', header: '用户ID', accessor: 'userId', width: 100 },
+    { key: 'userName', header: '用户名', accessor: 'userName', width: 120 },
+    { key: 'recipeId', header: '菜谱ID', accessor: 'recipeId', width: 100 },
+    { key: 'recipeTitle', header: '菜谱名称', accessor: 'recipeTitle', width: 150 },
     {
-      title: 'ID',
-      dataIndex: 'id',
-      key: 'id',
-      width: 80,
-    },
-    {
-      title: '用户ID',
-      dataIndex: 'userId',
-      key: 'userId',
-      width: 100,
-    },
-    {
-      title: '用户名',
-      dataIndex: 'userName',
-      key: 'userName',
-      width: 120,
-    },
-    {
-      title: '菜谱ID',
-      dataIndex: 'recipeId',
-      key: 'recipeId',
-      width: 100,
-    },
-    {
-      title: '菜谱名称',
-      dataIndex: 'recipeTitle',
-      key: 'recipeTitle',
-      width: 150,
-    },
-    {
-      title: '推荐分数',
-      dataIndex: 'score',
       key: 'score',
+      header: '推荐分数',
+      accessor: 'score',
       width: 120,
-      render: (score: number) => {
-        const color = score >= 0.9 ? 'green' : score >= 0.8 ? 'orange' : 'default'
-        return <Tag color={color}>{score.toFixed(2)}</Tag>
+      render: (_, row) => {
+        const type: TagType =
+          row.score >= 0.9 ? 'success' : row.score >= 0.8 ? 'warning' : 'default'
+        return <Tag type={type}>{row.score.toFixed(2)}</Tag>
       },
-      sorter: (a, b) => a.score - b.score,
+      sortable: (a, b) => a.score - b.score,
     },
+    { key: 'reason', header: '推荐理由', accessor: 'reason', width: 250 },
+    { key: 'createdAt', header: '推荐时间', accessor: 'createdAt', width: 180 },
     {
-      title: '推荐理由',
-      dataIndex: 'reason',
-      key: 'reason',
-      width: 250,
-    },
-    {
-      title: '推荐时间',
-      dataIndex: 'createdAt',
-      key: 'createdAt',
-      width: 180,
-    },
-    {
-      title: '操作',
       key: 'action',
-      width: 100,
+      header: '操作',
+      width: 110,
       render: () => (
-        <Button type="link" icon={<EyeOutlined />} size="small">
-          查看详情
+        <Button variant="ghost" size="sm">
+          <Eye aria-hidden="true" /> 查看详情
         </Button>
       ),
     },
@@ -131,24 +119,31 @@ export function Recommend() {
       <Card>
         <div className={styles.header}>
           <h2>推荐系统</h2>
-          <Space>
-            <Search placeholder="搜索用户或菜谱" style={{ width: 300 }} allowClear />
-            <Select placeholder="选择分数范围" style={{ width: 150 }} allowClear>
-              <Select.Option value="high">高分推荐 (≥0.9)</Select.Option>
-              <Select.Option value="medium">中等推荐 (0.8-0.9)</Select.Option>
-              <Select.Option value="low">低分推荐 (&lt;0.8)</Select.Option>
-            </Select>
-          </Space>
+          <div className={styles.controls}>
+            <Input
+              className={styles.searchInput}
+              prefix={<Search aria-hidden="true" />}
+              placeholder="搜索用户或菜谱"
+              value={keyword}
+              onChange={event => setKeyword(event.target.value)}
+            />
+            <div className={styles.selectWrap}>
+              <Select
+                placeholder="选择分数范围"
+                options={scoreRangeOptions}
+                value={scoreRange}
+                onChange={setScoreRange}
+                clearable
+              />
+            </div>
+          </div>
         </div>
         <Table
           columns={columns}
-          dataSource={mockRecommendLogs}
+          data={filteredLogs}
           rowKey="id"
           pagination={{
-            total: mockRecommendLogs.length,
-            pageSize: 10,
-            showSizeChanger: true,
-            showTotal: total => `共 ${total} 条`,
+            summary: total => `共 ${total} 条`,
           }}
         />
       </Card>

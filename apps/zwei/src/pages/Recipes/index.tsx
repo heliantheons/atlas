@@ -1,11 +1,7 @@
-import { useState } from 'react'
-import { Card, Table, Button, Space, Tag, Input, Select } from 'antd'
-import type { ColumnsType } from 'antd/es/table'
-import { PlusOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons'
-
+import { useMemo, useState, type Key } from 'react'
+import { Button, Card, Input, Select, Table, Tag, type TagType } from '@heliannuuthus/ui'
+import { Pencil, Plus, Search, Trash2 } from 'lucide-react'
 import styles from './index.module.scss'
-
-const { Search } = Input
 
 interface Recipe {
   id: string
@@ -89,107 +85,106 @@ const mockRecipes: Recipe[] = [
   },
 ]
 
-export function Recipes() {
-  const [selectedRowKeys, setSelectedRowKeys] = useState<React.Key[]>([])
+const categoryOptions = [
+  { label: '川菜', value: '川菜' },
+  { label: '面食', value: '面食' },
+  { label: '家常菜', value: '家常菜' },
+  { label: '西餐', value: '西餐' },
+  { label: '日料', value: '日料' },
+]
 
-  const columns: ColumnsType<Recipe> = [
+const difficultyTagType: Record<string, TagType> = {
+  简单: 'success',
+  中等: 'warning',
+  困难: 'error',
+}
+
+export function Recipes() {
+  const [selectedRowKeys, setSelectedRowKeys] = useState<Key[]>([])
+  const [keyword, setKeyword] = useState('')
+  const [category, setCategory] = useState<string | null>(null)
+
+  const filteredRecipes = useMemo(() => {
+    const term = keyword.trim().toLowerCase()
+    return mockRecipes.filter(recipe => {
+      if (category && recipe.category !== category) return false
+      if (!term) return true
+      return (
+        recipe.title.toLowerCase().includes(term) ||
+        recipe.category.toLowerCase().includes(term) ||
+        recipe.cuisine.toLowerCase().includes(term)
+      )
+    })
+  }, [keyword, category])
+
+  const columns: Table.Column<Recipe>[] = [
+    { key: 'id', header: 'ID', accessor: 'id', width: 80 },
+    { key: 'title', header: '菜谱名称', accessor: 'title', width: 150 },
+    { key: 'category', header: '分类', accessor: 'category', width: 100 },
+    { key: 'cuisine', header: '菜系', accessor: 'cuisine', width: 100 },
     {
-      title: 'ID',
-      dataIndex: 'id',
-      key: 'id',
-      width: 80,
-    },
-    {
-      title: '菜谱名称',
-      dataIndex: 'title',
-      key: 'title',
-      width: 150,
-    },
-    {
-      title: '分类',
-      dataIndex: 'category',
-      key: 'category',
-      width: 100,
-    },
-    {
-      title: '菜系',
-      dataIndex: 'cuisine',
-      key: 'cuisine',
-      width: 100,
-    },
-    {
-      title: '难度',
-      dataIndex: 'difficulty',
       key: 'difficulty',
+      header: '难度',
+      accessor: 'difficulty',
       width: 100,
-      render: (difficulty: string) => {
-        const colorMap: Record<string, string> = {
-          简单: 'green',
-          中等: 'orange',
-          困难: 'red',
-        }
-        return <Tag color={colorMap[difficulty]}>{difficulty}</Tag>
-      },
-    },
-    {
-      title: '烹饪时间',
-      dataIndex: 'cookingTime',
-      key: 'cookingTime',
-      width: 100,
-      render: (time: number) => `${time} 分钟`,
-    },
-    {
-      title: '份量',
-      dataIndex: 'servings',
-      key: 'servings',
-      width: 80,
-      render: (servings: number) => `${servings} 人份`,
-    },
-    {
-      title: '浏览量',
-      dataIndex: 'views',
-      key: 'views',
-      width: 100,
-      sorter: (a, b) => a.views - b.views,
-    },
-    {
-      title: '收藏数',
-      dataIndex: 'favorites',
-      key: 'favorites',
-      width: 100,
-      sorter: (a, b) => a.favorites - b.favorites,
-    },
-    {
-      title: '状态',
-      dataIndex: 'status',
-      key: 'status',
-      width: 100,
-      render: (status: string) => (
-        <Tag color={status === 'published' ? 'green' : 'default'}>
-          {status === 'published' ? '已发布' : '草稿'}
-        </Tag>
+      render: (_, row) => (
+        <Tag type={difficultyTagType[row.difficulty] ?? 'default'}>{row.difficulty}</Tag>
       ),
     },
     {
-      title: '创建时间',
-      dataIndex: 'createdAt',
-      key: 'createdAt',
-      width: 120,
+      key: 'cookingTime',
+      header: '烹饪时间',
+      accessor: 'cookingTime',
+      width: 100,
+      render: (_, row) => `${row.cookingTime} 分钟`,
     },
     {
-      title: '操作',
+      key: 'servings',
+      header: '份量',
+      accessor: 'servings',
+      width: 90,
+      render: (_, row) => `${row.servings} 人份`,
+    },
+    {
+      key: 'views',
+      header: '浏览量',
+      accessor: 'views',
+      width: 100,
+      sortable: (a, b) => a.views - b.views,
+    },
+    {
+      key: 'favorites',
+      header: '收藏数',
+      accessor: 'favorites',
+      width: 100,
+      sortable: (a, b) => a.favorites - b.favorites,
+    },
+    {
+      key: 'status',
+      header: '状态',
+      accessor: 'status',
+      width: 100,
+      render: (_, row) => (
+        <Tag type={row.status === 'published' ? 'success' : 'default'}>
+          {row.status === 'published' ? '已发布' : '草稿'}
+        </Tag>
+      ),
+    },
+    { key: 'createdAt', header: '创建时间', accessor: 'createdAt', width: 120 },
+    {
       key: 'action',
+      header: '操作',
       width: 150,
-      fixed: 'right',
-      render: (_, _record) => (
-        <Space size="small">
-          <Button type="link" icon={<EditOutlined />} size="small">
-            编辑
+      fixed: 'end',
+      render: () => (
+        <div className={styles.rowActions}>
+          <Button variant="ghost" size="sm">
+            <Pencil aria-hidden="true" /> 编辑
           </Button>
-          <Button type="link" danger icon={<DeleteOutlined />} size="small">
-            删除
+          <Button variant="ghost" size="sm" className={styles.dangerBtn}>
+            <Trash2 aria-hidden="true" /> 删除
           </Button>
-        </Space>
+        </div>
       ),
     },
   ]
@@ -199,38 +194,38 @@ export function Recipes() {
       <Card>
         <div className={styles.header}>
           <h2>菜谱管理</h2>
-          <Space>
-            <Search placeholder="搜索菜谱名称" style={{ width: 250 }} allowClear />
-            <Select placeholder="选择分类" style={{ width: 120 }} allowClear>
-              <Select.Option value="川菜">川菜</Select.Option>
-              <Select.Option value="面食">面食</Select.Option>
-              <Select.Option value="家常菜">家常菜</Select.Option>
-              <Select.Option value="西餐">西餐</Select.Option>
-              <Select.Option value="日料">日料</Select.Option>
-            </Select>
-            <Select placeholder="选择状态" style={{ width: 120 }} allowClear>
-              <Select.Option value="published">已发布</Select.Option>
-              <Select.Option value="draft">草稿</Select.Option>
-            </Select>
-            <Button type="primary" icon={<PlusOutlined />}>
-              新建菜谱
+          <div className={styles.controls}>
+            <Input
+              className={styles.searchInput}
+              prefix={<Search aria-hidden="true" />}
+              placeholder="搜索菜谱名称"
+              value={keyword}
+              onChange={event => setKeyword(event.target.value)}
+            />
+            <div className={styles.selectWrap}>
+              <Select
+                placeholder="选择分类"
+                options={categoryOptions}
+                value={category}
+                onChange={setCategory}
+                clearable
+              />
+            </div>
+            <Button>
+              <Plus aria-hidden="true" /> 新建菜谱
             </Button>
-          </Space>
+          </div>
         </div>
         <Table
           columns={columns}
-          dataSource={mockRecipes}
+          data={filteredRecipes}
           rowKey="id"
-          rowSelection={{
-            selectedRowKeys,
-            onChange: setSelectedRowKeys,
+          selection={{
+            value: selectedRowKeys,
+            onChange: keys => setSelectedRowKeys(keys),
           }}
-          scroll={{ x: 1200 }}
           pagination={{
-            total: mockRecipes.length,
-            pageSize: 10,
-            showSizeChanger: true,
-            showTotal: total => `共 ${total} 条`,
+            summary: total => `共 ${total} 条`,
           }}
         />
       </Card>

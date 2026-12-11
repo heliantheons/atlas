@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { CalendarDays, Eye, Trash2 } from 'lucide-react'
-import { formatDateTime } from '@atlas/shared'
+import { formatDateTime, resolveBrandLogoUrl } from '@atlas/shared'
 import { Button, Card } from '@heliannuuthus/ui'
 import styles from './index.module.scss'
 
@@ -28,7 +28,10 @@ export function ResourceList({ items, resourceLabel, onView, onDelete }: Resourc
           <Card variant="outline" className={styles.item}>
             <div className={styles.identity}>
               <span className={styles.logo} aria-hidden="true">
-                {item.logoUrl ? <img src={item.logoUrl} alt="" /> : item.fallbackIcon}
+                {(() => {
+                  const resolvedLogo = resolveBrandLogoUrl(item.logoUrl, item.id)
+                  return resolvedLogo ? <img src={resolvedLogo} alt="" /> : item.fallbackIcon
+                })()}
               </span>
               <div className={styles.summary}>
                 <div className={styles.titleLine}>

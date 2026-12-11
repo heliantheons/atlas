@@ -1,0 +1,38 @@
+:root {
+  --atlas-primary: #3459c9;
+  --atlas-primary-soft: #edf1fc;
+  --atlas-ink: #202631;
+  --atlas-muted: #75808d;
+  --atlas-canvas: #f7f8fa;
+  --atlas-surface: #ffffff;
+  --atlas-border: #e7eaf0;
+  --atlas-sidebar: 224px;
+  --atlas-header: 60px;
+  --atlas-font:
+    'SF Pro Text', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei',
+    sans-serif;
+  --atlas-mono: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+}
+
+@layer base {
+  html,
+  body {
+    margin: 0;
+    min-width: 320px;
+    color: var(--atlas-ink);
+    background: var(--atlas-canvas);
+    font-family: var(--atlas-font);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  button,
+  input,
+  textarea,
+  select {
+    font: inherit;
+  }
+
+  #root {
+    min-height: 100dvh;
+  }
+}
