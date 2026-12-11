@@ -105,8 +105,9 @@ function createResponseErrorHandler(instance: AxiosInstance, defaultAudience?: s
 
       switch (status) {
         case 401:
-          errorMsg = '未授权，请重新登录'
-          await getAuth().logout()
+          // 已在上面刷新过一次 token 仍返回 401，说明是服务端验签或权限拒绝而非会话过期；
+          // 不再调用 logout()，避免触发 AuthGuard 静默重登导致 /api/token 死循环。
+          errorMsg = data?.message || '令牌校验未通过，请稍后重试'
           break
         case 403:
           errorMsg = '拒绝访问'

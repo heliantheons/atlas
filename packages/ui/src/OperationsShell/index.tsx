@@ -13,7 +13,8 @@ export type OperationsNavItem = NavItemBase &
 export interface OperationsShellProps {
   application: AtlasApplication
   appName: string
-  navItems: OperationsNavItem[]
+  navItems?: OperationsNavItem[]
+  subtitle?: string
   context?: ReactNode
   headerActions?: ReactNode
   userMenu?: ReactNode
@@ -23,7 +24,8 @@ export interface OperationsShellProps {
 export function OperationsShell({
   application,
   appName,
-  navItems,
+  navItems = [],
+  subtitle,
   context,
   headerActions,
   userMenu,
@@ -31,6 +33,7 @@ export function OperationsShell({
 }: OperationsShellProps) {
   const location = useLocation()
   const [mobileOpen, setMobileOpen] = useState(false)
+  const hasSidebar = navItems.length > 0
   const activeItem = navItems
     .filter(
       item =>
@@ -41,7 +44,7 @@ export function OperationsShell({
     )
     .sort((left, right) => (right.path?.length ?? 0) - (left.path?.length ?? 0))[0]
 
-  const navigation = (
+  const navigation = hasSidebar ? (
     <>
       <div className={styles.sidebarHead}>
         <ApplicationSwitcher current={application} />
@@ -83,49 +86,73 @@ export function OperationsShell({
         </span>
       </div>
     </>
-  )
+  ) : null
 
   return (
-    <div className={styles.shell}>
+    <div className={cn(styles.shell, !hasSidebar && styles.topbarOnly)}>
       <a className={styles.skipLink} href="#operations-main">
         跳到主要内容
       </a>
-      <aside className={styles.sidebar}>{navigation}</aside>
+      {hasSidebar ? <aside className={styles.sidebar}>{navigation}</aside> : null}
       <header className={styles.header}>
-        <Button
-          className={styles.mobileTrigger}
-          variant="ghost"
-          size="icon"
-          aria-label="打开导航"
-          onClick={() => setMobileOpen(true)}
-        >
-          <Menu aria-hidden="true" />
-        </Button>
-        <div className={styles.breadcrumb} aria-label="当前位置">
-          <span>{appName}</span>
-          {activeItem && activeItem.label !== appName ? (
+        <div className={styles.headerInner}>
+          {hasSidebar ? (
             <>
-              <ChevronRight aria-hidden="true" />
-              <strong>{activeItem.label}</strong>
+              <Button
+                className={styles.mobileTrigger}
+                variant="ghost"
+                size="icon"
+                aria-label="打开导航"
+                onClick={() => setMobileOpen(true)}
+              >
+                <Menu aria-hidden="true" />
+              </Button>
+              <div className={styles.breadcrumb} aria-label="当前位置">
+                <span>{appName}</span>
+                {activeItem && activeItem.label !== appName ? (
+                  <>
+                    <ChevronRight aria-hidden="true" />
+                    <strong>{activeItem.label}</strong>
+                  </>
+                ) : null}
+              </div>
             </>
-          ) : null}
-        </div>
-        <div className={styles.headerEnd}>
-          {headerActions}
-          {userMenu}
+          ) : (
+            <div className={styles.topbarLead}>
+              <ApplicationSwitcher current={application} compact />
+              {subtitle ? (
+                <div className={styles.breadcrumb} aria-label="当前位置">
+                  <ChevronRight aria-hidden="true" />
+                  <strong>{subtitle}</strong>
+                </div>
+              ) : null}
+            </div>
+          )}
+          <div className={styles.headerEnd}>
+            {headerActions}
+            {!hasSidebar ? (
+              <span className={cn(styles.environment, styles.headerEnvironment)}>
+                <i aria-hidden="true" />
+                {atlasEnvironmentLabel}
+              </span>
+            ) : null}
+            {userMenu}
+          </div>
         </div>
       </header>
-      <Drawer
-        open={mobileOpen}
-        onOpenChange={setMobileOpen}
-        side="left"
-        behavior="panel"
-        title="导航"
-        description={`${appName} · ${atlasEnvironmentLabel}`}
-        classes={{ content: styles.mobileDrawer }}
-      >
-        <div className={styles.mobileNavigation}>{navigation}</div>
-      </Drawer>
+      {hasSidebar ? (
+        <Drawer
+          open={mobileOpen}
+          onOpenChange={setMobileOpen}
+          side="left"
+          behavior="panel"
+          title="导航"
+          description={`${appName} · ${atlasEnvironmentLabel}`}
+          classes={{ content: styles.mobileDrawer }}
+        >
+          {mobileOpen ? <div className={styles.mobileNavigation}>{navigation}</div> : null}
+        </Drawer>
+      ) : null}
       <main id="operations-main" className={styles.main} tabIndex={-1}>
         <Outlet context={outletContext} />
       </main>

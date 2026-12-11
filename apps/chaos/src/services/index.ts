@@ -142,7 +142,7 @@ async function streamLogs(
   signal: AbortSignal,
   onEntry: (entry: LogEntry) => void
 ) {
-  const url = new URL(`${apiEndpoints.chaos}/logs/stream`)
+  const url = new URL(`${apiEndpoints.chaos}/logs/stream`, window.location.origin)
   appendLogParams(url, params)
   const token = await getAuth().getAccessToken('chaos')
   const response = await fetch(url, {

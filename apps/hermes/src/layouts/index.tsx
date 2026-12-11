@@ -54,7 +54,7 @@ export function HermesEntryLayout() {
     <OperationsShell
       application="hermes"
       appName="身份与访问"
-      navItems={[{ label: '工作域', path: '/', icon: <Gauge />, end: true }]}
+      subtitle="选择工作域"
       userMenu={<UserMenu compact />}
     />
   )

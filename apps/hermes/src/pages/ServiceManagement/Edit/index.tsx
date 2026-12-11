@@ -34,7 +34,7 @@ export function Edit() {
       name: '',
       description: '',
       logo_url: '',
-      access_token_expires_in: 7200,
+      access_token_expires_in: 300,
     },
   })
   const { loading: detailLoading } = useRequest(() => serviceApi.getDetail(domainId!, serviceId!), {

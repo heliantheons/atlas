@@ -22,5 +22,11 @@ export default defineConfig({
     host: '0.0.0.0',
     open: false,
     allowedHosts: ['zwei.heliannuuthus.com', 'localhost', '127.0.0.1', '.heliannuuthus.com'],
+    proxy: {
+      '/api': {
+        target: process.env.ATLAS_ZWEI_PROXY_TARGET || 'https://zwei.heliannuuthus.com',
+        changeOrigin: true,
+      },
+    },
   },
 })

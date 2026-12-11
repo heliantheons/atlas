@@ -60,29 +60,40 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
       if (ok) {
         let u = await auth.getUser()
+        let refreshFailedMsg: string | null = null
+        let refreshExpired = false
         if (!u) {
           const keys = audienceKeys.length > 0 ? audienceKeys : [undefined]
           for (const aud of keys) {
             try {
-              await auth.getAccessToken(aud)
-            } catch {
-              /* refresh failed, ignore */
+              await auth.refreshToken(undefined, aud)
+              u = await auth.getUser()
+              if (u) break
+            } catch (e) {
+              const code =
+                typeof e === 'object' && e !== null && 'code' in e
+                  ? String((e as { code?: unknown }).code)
+                  : ''
+              if (code === 'invalid_grant' || code === 'not_authenticated') {
+                refreshExpired = true
+              } else {
+                refreshFailedMsg = e instanceof Error ? e.message : '刷新登录态失败'
+              }
             }
           }
-          u = await auth.getUser()
         }
         if (u) {
           setIsAuthenticated(true)
           setUser(u)
+        } else if (refreshFailedMsg && !refreshExpired) {
+          setError(refreshFailedMsg)
+          setIsAuthenticated(false)
+          setUser(null)
         } else {
-          await auth.saveReturnTo(window.location.pathname + window.location.search)
-          const opts = getAuthorizeOptions()
-          const { url } = await auth.authorize({
-            scopes: opts.scopes,
-            audiences: opts.audiences ?? undefined,
-          })
-          window.location.href = url
-          return
+          // refresh_token 已失效（400 invalid_grant）或本地无可用刷新态，清理后由 AuthGuard 跳转登录
+          await auth.logout()
+          setIsAuthenticated(false)
+          setUser(null)
         }
       } else {
         setIsAuthenticated(false)

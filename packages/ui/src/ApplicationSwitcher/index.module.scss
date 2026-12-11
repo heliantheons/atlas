@@ -52,6 +52,48 @@
   }
 }
 
+.compact {
+  width: auto;
+  min-height: 38px;
+  gap: 10px;
+  padding: 6px 10px 6px 8px;
+  border-radius: calc(var(--radius) * 1.8);
+
+  img {
+    width: 24px;
+    height: 24px;
+  }
+
+  > .compactLabel {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex: 0 1 auto;
+    min-width: 0;
+    white-space: nowrap;
+  }
+
+  strong {
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1;
+  }
+
+  small {
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1;
+    color: var(--secondary-foreground);
+  }
+}
+
+.divider {
+  color: var(--atlas-border);
+  font-size: 14px;
+  line-height: 1;
+  user-select: none;
+}
+
 .popup {
   width: 240px;
 }

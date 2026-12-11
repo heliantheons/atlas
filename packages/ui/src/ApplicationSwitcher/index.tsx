@@ -10,7 +10,13 @@ const applications: { id: AtlasApplication; name: string; description: string }[
   { id: 'zwei', name: '内容与推荐', description: 'Zwei' },
 ]
 
-export function ApplicationSwitcher({ current }: { current: AtlasApplication }) {
+export function ApplicationSwitcher({
+  current,
+  compact = false,
+}: {
+  current: AtlasApplication
+  compact?: boolean
+}) {
   const active = applications.find(application => application.id === current)!
   const items: DropdownMenuEntry[] = [
     { type: 'label', label: '切换工作空间' },
@@ -37,14 +43,24 @@ export function ApplicationSwitcher({ current }: { current: AtlasApplication }) 
       trigger={
         <button
           type="button"
-          className={styles.trigger}
+          className={compact ? `${styles.trigger} ${styles.compact}` : styles.trigger}
           aria-label={`当前：${active.name}，切换工作空间`}
         >
           <img src={getBrandLogoUrl('atlas')} alt="" aria-hidden="true" />
-          <span>
-            <strong>Atlas</strong>
-            <small>{active.name}</small>
-          </span>
+          {compact ? (
+            <span className={styles.compactLabel}>
+              <strong>Atlas</strong>
+              <span className={styles.divider} aria-hidden="true">
+                /
+              </span>
+              <small>{active.name}</small>
+            </span>
+          ) : (
+            <span>
+              <strong>Atlas</strong>
+              <small>{active.name}</small>
+            </span>
+          )}
           <ChevronsUpDown aria-hidden="true" />
         </button>
       }

@@ -160,14 +160,29 @@
   position: sticky;
   top: 0;
   z-index: var(--z-sticky, 10);
-  display: flex;
-  align-items: center;
-  gap: 12px;
   height: var(--atlas-header);
   margin-left: var(--atlas-sidebar);
   padding: 0 32px;
   border-bottom: 1px solid var(--atlas-border);
   background: var(--atlas-surface);
+}
+
+.headerInner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 100%;
+}
+
+.topbarLead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.headerEnvironment {
+  padding-inline: 4px;
 }
 
 .breadcrumb {
@@ -205,6 +220,22 @@
   padding: 32px;
 }
 
+.topbarOnly {
+  .header {
+    margin-left: 0;
+  }
+
+  .headerInner {
+    max-width: 1120px;
+    margin: 0 auto;
+  }
+
+  .main {
+    margin-left: 0;
+    padding: 40px 32px 64px;
+  }
+}
+
 .mobileTrigger {
   display: none;
 }
@@ -238,11 +269,23 @@
     margin-left: 0;
     padding: 24px 16px;
   }
+
+  .topbarOnly .main {
+    padding: 24px 16px 48px;
+  }
 }
 
 @media (max-width: 520px) {
   .headerEnd {
     gap: 8px;
+  }
+
+  .headerEnvironment {
+    display: none;
+  }
+
+  .topbarLead .breadcrumb {
+    display: none;
   }
 
   .breadcrumb > span {
