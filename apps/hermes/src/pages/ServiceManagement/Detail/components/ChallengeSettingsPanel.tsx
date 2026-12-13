@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useRequest } from 'ahooks'
 import { Button, Dialog, Empty, Input, Spinner, Tag, toast } from '@heliannuuthus/ui'
 import { Pencil, Plus, ShieldCheck, Trash2 } from 'lucide-react'
+import { CopyableId } from '@atlas/ui/copyable-id'
 import { serviceApi } from '@/services'
 import type { ServiceChallengeSetting } from '@/types'
 import styles from './ChallengeSettingsPanel.module.scss'
@@ -138,7 +139,7 @@ export function ChallengeSettingsPanel({
             <article key={setting.type}>
               <div>
                 <strong>{setting.type}</strong>
-                <code>{setting.service_id}</code>
+                <CopyableId value={setting.service_id} label="服务 ID" />
               </div>
               <Tag type="info">{setting.expires_in}s</Tag>
               <pre>{JSON.stringify(setting.limits ?? {})}</pre>

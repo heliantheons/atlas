@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { useRequest } from 'ahooks'
 import { Button, Dialog, Empty, Spinner, Tag, toast } from '@heliannuuthus/ui'
 import { ArrowLeft, Clock3, Code2, Edit3, Eye, Mail } from 'lucide-react'
+import { CopyableId } from '@atlas/ui/copyable-id'
 import { chaosTemplateApi } from '@/services'
 import styles from './index.module.scss'
 
@@ -77,9 +78,10 @@ export function Detail() {
             <ArrowLeft aria-hidden="true" />
           </Button>
           <div>
-            <span className={styles.kicker}>DELIVERY ASSET / {data.template_id}</span>
+            <span className={styles.kicker}>DELIVERY ASSET</span>
             <div className={styles.titleRow}>
               <h1>{data.name}</h1>
+              <CopyableId value={data.template_id} label="模板 ID" size="md" />
               <Tag type={data.is_enabled ? 'success' : 'default'}>
                 {data.is_enabled ? '启用' : '停用'}
               </Tag>
@@ -139,18 +141,14 @@ export function Detail() {
           </div>
           <dl>
             <div>
-              <dt>模板 ID</dt>
-              <dd>
-                <code>{data.template_id}</code>
-              </dd>
-            </div>
-            <div>
               <dt>模板类型</dt>
               <dd>{data.type || 'email'}</dd>
             </div>
             <div>
               <dt>所属服务</dt>
-              <dd>{data.service_id || '全局'}</dd>
+              <dd>
+                {data.service_id ? <CopyableId value={data.service_id} label="服务 ID" /> : '全局'}
+              </dd>
             </div>
             <div>
               <dt>创建时间</dt>

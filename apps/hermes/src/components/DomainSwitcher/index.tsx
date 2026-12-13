@@ -1,18 +1,10 @@
 import { useMemo, useState } from 'react'
 import { useRequest } from 'ahooks'
-import { Check, ChevronDown, LoaderCircle, Pencil, Plus, Settings2, Trash2, X } from 'lucide-react'
+import { Check, ChevronsUpDown, LayoutGrid, Layers3, Settings } from 'lucide-react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import {
-  Button,
-  Dialog,
-  DropdownMenu,
-  type DropdownMenuEntry,
-  Spinner,
-  toast,
-} from '@heliannuuthus/ui'
+import { Button, Popover, Spinner, Tooltip, toast } from '@heliannuuthus/ui'
 import { domainApi } from '@/services'
 import type { Domain } from '@/types'
-import { DomainDialog, type DomainDialogState } from './DomainDialog'
 import styles from './index.module.scss'
 
 interface DomainSwitcherProps {
@@ -23,16 +15,7 @@ export function DomainSwitcher({ currentDomainId }: DomainSwitcherProps) {
   const location = useLocation()
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
-  const [managing, setManaging] = useState(false)
-  const [dialogState, setDialogState] = useState<DomainDialogState>(null)
-  const [pendingDelete, setPendingDelete] = useState<Domain | null>(null)
-  const [deleting, setDeleting] = useState(false)
-  const {
-    data: domains = [],
-    loading,
-    refresh,
-    mutate,
-  } = useRequest(domainApi.getList, {
+  const { data: domains = [], loading } = useRequest(domainApi.getList, {
     onError: error => toast.error(error.message || '域列表加载失败'),
   })
 
@@ -54,138 +37,96 @@ export function DomainSwitcher({ currentDomainId }: DomainSwitcherProps) {
     setOpen(false)
   }
 
-  const openDialog = (nextState: Exclude<DomainDialogState, null>) => {
+  const openDomainSettings = (domain: Domain) => {
     setOpen(false)
-    setManaging(false)
-    setDialogState(nextState)
+    navigate(`/d/${encodeURIComponent(domain.domain_id)}/settings`)
   }
 
-  const handleSaved = (domain: Domain, mode: 'create' | 'edit') => {
-    refresh()
-    if (mode === 'create') navigate(`/d/${encodeURIComponent(domain.domain_id)}`)
+  const openDomainManagement = () => {
+    setOpen(false)
+    navigate('/')
   }
-
-  const deleteDomain = async () => {
-    if (!pendingDelete) return
-    setDeleting(true)
-    try {
-      await domainApi.delete(pendingDelete.domain_id)
-      const remainingDomains = await domainApi.getList()
-      mutate(remainingDomains)
-      toast.success('域已删除')
-      setPendingDelete(null)
-
-      if (pendingDelete.domain_id === currentDomainId) {
-        const nextDomain = remainingDomains[0]
-        navigate(nextDomain ? getDomainPath(nextDomain.domain_id) : '/')
-      }
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : '删除域失败')
-    } finally {
-      setDeleting(false)
-    }
-  }
-
-  const menuItems: DropdownMenuEntry[] = loading
-    ? [{ label: '正在加载域…', disabled: true, icon: <Spinner aria-hidden="true" /> }]
-    : domains.length === 0
-      ? [
-          { label: '暂无可用域', disabled: true },
-          { type: 'separator' },
-          { label: '创建域', icon: <Plus />, onSelect: () => openDialog({ mode: 'create' }) },
-        ]
-      : managing
-        ? [
-            { type: 'label', label: `管理域 · ${domains.length}` },
-            ...domains.map(domain => ({
-              label: domain.name || domain.domain_id,
-              icon: domain.domain_id === currentDomainId ? <Check /> : undefined,
-              children: [
-                {
-                  label: '编辑',
-                  icon: <Pencil />,
-                  onSelect: () => openDialog({ mode: 'edit', domain }),
-                },
-                {
-                  label: '删除',
-                  icon: <Trash2 />,
-                  destructive: true,
-                  onSelect: () => {
-                    setOpen(false)
-                    setManaging(false)
-                    setPendingDelete(domain)
-                  },
-                },
-              ],
-            })),
-            { type: 'separator' },
-            { label: '新增域', icon: <Plus />, onSelect: () => openDialog({ mode: 'create' }) },
-            { label: '完成管理', icon: <X />, onSelect: () => setManaging(false) },
-          ]
-        : [
-            { type: 'label', label: `切换域 · ${domains.length}` },
-            ...domains.map(domain => ({
-              label: domain.name || domain.domain_id,
-              icon: domain.domain_id === currentDomainId ? <Check /> : undefined,
-              onSelect: () => switchDomain(domain),
-            })),
-            { type: 'separator' },
-            { label: '管理域', icon: <Settings2 />, onSelect: () => setManaging(true) },
-          ]
 
   return (
-    <>
-      <span className={styles.contextLabel}>工作域</span>
-      <DropdownMenu
-        open={open}
-        onOpenChange={nextOpen => {
-          setOpen(nextOpen)
-          if (!nextOpen) setManaging(false)
-        }}
-        trigger={
-          <Button
-            type="button"
-            variant="ghost"
-            className={styles.trigger}
-            aria-label={`当前工作域：${currentDomain?.name ?? currentDomainId}，切换工作域`}
-          >
-            <span className={styles.triggerName}>{currentDomain?.name ?? currentDomainId}</span>
-            <ChevronDown className={styles.chevron} aria-hidden="true" />
-          </Button>
-        }
-        items={menuItems}
-        align="start"
-        classes={{ content: styles.menu }}
-      />
+    <Popover
+      open={open}
+      onOpenChange={setOpen}
+      align="start"
+      classes={{ content: styles.menu }}
+      trigger={
+        <Button
+          type="button"
+          variant="ghost"
+          className={styles.trigger}
+          aria-label={`当前工作域：${currentDomain?.name ?? currentDomainId}，切换工作域`}
+        >
+          <Layers3 className={styles.triggerIcon} aria-hidden="true" />
+          <span className={styles.triggerName}>{currentDomain?.name ?? currentDomainId}</span>
+          <ChevronsUpDown className={styles.chevron} aria-hidden="true" />
+        </Button>
+      }
+      content={
+        <div className={styles.panel}>
+          <div className={styles.sectionLabel}>
+            {loading ? '正在加载工作域…' : `切换工作域 · ${domains.length}`}
+          </div>
 
-      <DomainDialog
-        state={dialogState}
-        onOpenChange={dialogOpen => !dialogOpen && setDialogState(null)}
-        onSaved={handleSaved}
-      />
+          {loading ? (
+            <div className={styles.stateRow}>
+              <Spinner size="sm" aria-hidden="true" />
+              <span>正在加载工作域…</span>
+            </div>
+          ) : domains.length === 0 ? (
+            <div className={styles.stateRow}>暂无可用工作域</div>
+          ) : (
+            <div className={styles.list} role="list">
+              {domains.map(domain => {
+                const isCurrent = domain.domain_id === currentDomainId
+                const label = domain.name || domain.domain_id
+                return (
+                  <div
+                    key={domain.domain_id}
+                    className={styles.domainRow}
+                    data-current={isCurrent}
+                    role="listitem"
+                  >
+                    <button
+                      type="button"
+                      className={styles.domainSelect}
+                      onClick={() => switchDomain(domain)}
+                    >
+                      <Layers3 className={styles.optionIcon} aria-hidden="true" />
+                      <span className={styles.optionCopy}>
+                        <span className={styles.optionName}>{label}</span>
+                        <code className={styles.optionId}>{domain.domain_id}</code>
+                      </span>
+                      {isCurrent ? (
+                        <Check className={styles.currentIcon} aria-hidden="true" />
+                      ) : null}
+                    </button>
+                    <Tooltip content={`管理 ${label}`}>
+                      <button
+                        type="button"
+                        className={styles.gearButton}
+                        aria-label={`管理工作域 ${label}`}
+                        onClick={() => openDomainSettings(domain)}
+                      >
+                        <Settings aria-hidden="true" />
+                      </button>
+                    </Tooltip>
+                  </div>
+                )
+              })}
+            </div>
+          )}
 
-      <Dialog
-        open={pendingDelete !== null}
-        onOpenChange={open => !open && setPendingDelete(null)}
-        title="删除域"
-        description={`确定删除“${pendingDelete?.name || pendingDelete?.domain_id || ''}”？域内应用、服务和配置将一并删除，此操作无法撤销。`}
-        footer={
-          <>
-            <Button
-              type="button"
-              variant="outline"
-              disabled={deleting}
-              onClick={() => setPendingDelete(null)}
-            >
-              取消
-            </Button>
-            <Button type="button" variant="destructive" disabled={deleting} onClick={deleteDomain}>
-              {deleting ? <LoaderCircle className={styles.spinner} aria-hidden="true" /> : null}
-              删除域
-            </Button>
-          </>
-        }
-      />
-    </>
+          <div className={styles.separator} role="separator" />
+          <button type="button" className={styles.footerAction} onClick={openDomainManagement}>
+            <LayoutGrid aria-hidden="true" />
+            <span>域管理</span>
+          </button>
+        </div>
+      }
+    />
   )
 }

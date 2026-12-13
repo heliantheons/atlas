@@ -1,11 +1,22 @@
 import { useState } from 'react'
 import { useRequest } from 'ahooks'
-import { ArrowRight, Layers3, Plus } from 'lucide-react'
+import {
+  ArrowRight,
+  Layers3,
+  LoaderCircle,
+  Pencil,
+  Plus,
+  Settings,
+  ShieldCheck,
+  Trash2,
+} from 'lucide-react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { Alert, Button, Empty, Spinner } from '@heliannuuthus/ui'
+import { Alert, Button, Dialog, DropdownMenu, Empty, Spinner, toast } from '@heliannuuthus/ui'
+import { CopyableId } from '@atlas/ui/copyable-id'
 import { DomainDialog, type DomainDialogState } from '@/components/DomainSwitcher/DomainDialog'
+import { getIdpTypeLabel } from '@/constants/idp'
 import { domainApi } from '@/services'
-import type { Domain } from '@/types'
+import type { Domain, DomainIDPConfig } from '@/types'
 import styles from './index.module.scss'
 
 const sectionLabels: Record<string, string> = {
@@ -18,22 +29,53 @@ export function DomainPicker() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const [dialogState, setDialogState] = useState<DomainDialogState>(null)
-  const { data: domains = [], loading, error, refresh } = useRequest(domainApi.getList)
+  const [pendingDelete, setPendingDelete] = useState<Domain | null>(null)
+  const [deleting, setDeleting] = useState(false)
+  const { data, loading, error, refresh } = useRequest(async () => {
+    const list = await domainApi.getList()
+    const idpResults = await Promise.allSettled(
+      list.map(domain => domainApi.getIDPConfigs(domain.domain_id))
+    )
+    const idpsByDomain: Record<string, DomainIDPConfig[]> = {}
+    list.forEach((domain, index) => {
+      const settled = idpResults[index]
+      idpsByDomain[domain.domain_id] = settled?.status === 'fulfilled' ? settled.value : []
+    })
+    return { domains: list, idpsByDomain }
+  })
+  const domains = data?.domains ?? []
+  const idpsByDomain = data?.idpsByDomain ?? {}
   const requestedSection = searchParams.get('next')
   const nextSection = ['applications', 'services', 'groups'].includes(requestedSection ?? '')
     ? (requestedSection as keyof typeof sectionLabels)
     : undefined
+
   const openDomain = (domain: Domain) => {
     const basePath = `/d/${encodeURIComponent(domain.domain_id)}`
     navigate(nextSection ? `${basePath}/${nextSection}` : basePath)
+  }
+
+  const deleteDomain = async () => {
+    if (!pendingDelete || deleting) return
+    setDeleting(true)
+    try {
+      await domainApi.delete(pendingDelete.domain_id)
+      toast.success('工作域已删除')
+      setPendingDelete(null)
+      refresh()
+    } catch (reason) {
+      toast.error(reason instanceof Error ? reason.message : '删除工作域失败')
+    } finally {
+      setDeleting(false)
+    }
   }
 
   return (
     <section className={styles.workspace} aria-labelledby="domains-title">
       <header className={styles.intro}>
         <div>
-          <h1 id="domains-title">选择工作域</h1>
-          <p>选择一个工作域，管理其中的应用、服务与访问权限。</p>
+          <h1 id="domains-title">域管理</h1>
+          <p>选择工作域进入控制台，或通过单个工作域右上角的设置图标维护域配置。</p>
         </div>
         <Button onClick={() => setDialogState({ mode: 'create' })}>
           <Plus aria-hidden="true" />
@@ -59,25 +101,76 @@ export function DomainPicker() {
       ) : domains.length ? (
         <div className={styles.domainGrid}>
           {domains.map(domain => (
-            <button
-              key={domain.domain_id}
-              type="button"
-              className={styles.domainCard}
-              onClick={() => openDomain(domain)}
-            >
-              <span className={styles.domainIcon}>
-                <Layers3 aria-hidden="true" />
-              </span>
-              <span className={styles.domainTitle}>{domain.name || domain.domain_id}</span>
-              <code>{domain.domain_id}</code>
-              <span className={styles.description}>
-                {domain.description || '暂未添加工作域说明'}
-              </span>
-              <span className={styles.enter}>
-                {nextSection ? `前往${sectionLabels[nextSection]}` : '进入工作域'}
-                <ArrowRight aria-hidden="true" />
-              </span>
-            </button>
+            <article key={domain.domain_id} className={styles.domainCard}>
+              <div className={styles.cardTop}>
+                <span className={styles.domainIcon}>
+                  <Layers3 aria-hidden="true" />
+                </span>
+                <DropdownMenu
+                  align="end"
+                  trigger={
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-sm"
+                      className={styles.manageTrigger}
+                      aria-label={`管理工作域 ${domain.name || domain.domain_id}`}
+                    >
+                      <Settings aria-hidden="true" />
+                    </Button>
+                  }
+                  items={[
+                    {
+                      label: '编辑基本信息',
+                      icon: <Pencil aria-hidden="true" />,
+                      onSelect: () => setDialogState({ mode: 'edit', domain }),
+                    },
+                    {
+                      label: '域与身份源设置',
+                      icon: <ShieldCheck aria-hidden="true" />,
+                      onSelect: () =>
+                        navigate(`/d/${encodeURIComponent(domain.domain_id)}/settings`),
+                    },
+                    { type: 'separator' },
+                    {
+                      label: '删除工作域',
+                      icon: <Trash2 aria-hidden="true" />,
+                      destructive: true,
+                      onSelect: () => setPendingDelete(domain),
+                    },
+                  ]}
+                />
+              </div>
+              <div className={styles.cardBody}>
+                <div className={styles.identityRow}>
+                  <button
+                    type="button"
+                    className={styles.domainTitle}
+                    onClick={() => openDomain(domain)}
+                  >
+                    {domain.name || domain.domain_id}
+                  </button>
+                  <CopyableId value={domain.domain_id} label="域 ID" />
+                </div>
+                <p className={styles.description}>{domain.description || '暂未添加工作域说明'}</p>
+                <div className={styles.idpSection} aria-label="已配置身份源">
+                  <span className={styles.idpLabel}>已配置身份源</span>
+                  {(idpsByDomain[domain.domain_id] ?? []).length > 0 ? (
+                    <ul className={styles.idpList}>
+                      {(idpsByDomain[domain.domain_id] ?? []).map(config => (
+                        <li key={config.idp_type}>{getIdpTypeLabel(config.idp_type)}</li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <span className={styles.idpEmpty}>暂未配置</span>
+                  )}
+                </div>
+                <button type="button" className={styles.enter} onClick={() => openDomain(domain)}>
+                  {nextSection ? `前往${sectionLabels[nextSection]}` : '进入工作域'}
+                  <ArrowRight aria-hidden="true" />
+                </button>
+              </div>
+            </article>
           ))}
         </div>
       ) : (
@@ -93,13 +186,43 @@ export function DomainPicker() {
           }
         />
       )}
+
       <DomainDialog
         state={dialogState}
         onOpenChange={open => !open && setDialogState(null)}
-        onSaved={domain => {
+        onSaved={(domain, mode) => {
           refresh()
-          openDomain(domain)
+          if (mode === 'create') openDomain(domain)
         }}
+      />
+
+      <Dialog
+        open={pendingDelete !== null}
+        onOpenChange={open => !open && !deleting && setPendingDelete(null)}
+        closable={!deleting}
+        title="删除工作域"
+        description={`确定删除“${pendingDelete?.name || pendingDelete?.domain_id || ''}”？域内应用、服务和配置将一并删除，此操作无法撤销。`}
+        footer={
+          <>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={deleting}
+              onClick={() => setPendingDelete(null)}
+            >
+              取消
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              disabled={deleting}
+              onClick={() => void deleteDomain()}
+            >
+              {deleting ? <LoaderCircle className={styles.spinner} aria-hidden="true" /> : null}
+              删除工作域
+            </Button>
+          </>
+        }
       />
     </section>
   )

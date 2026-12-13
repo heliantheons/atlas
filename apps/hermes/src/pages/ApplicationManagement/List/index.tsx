@@ -15,6 +15,8 @@ import {
   toast,
 } from '@heliannuuthus/ui'
 import { eq, formatDateTime, formatDuration, prefix, resolveBrandLogoUrl } from '@atlas/shared'
+import { BrandLogo } from '@atlas/ui/brand-logo'
+import { CopyableId } from '@atlas/ui/copyable-id'
 import { useAppNavigate, useBasePath, useDomainId } from '@/contexts/DomainContext'
 import { applicationApi } from '@/services'
 import type { Application } from '@/types'
@@ -60,29 +62,30 @@ export function List() {
     {
       key: 'application',
       header: '应用',
-      width: 320,
+      width: 380,
       render: (_, app) => {
         const logo = resolveBrandLogoUrl(app.logo_url, app.app_id)
         return (
           <div className={styles.applicationCell}>
             <span className={styles.applicationLogo}>
-              {logo ? <img src={logo} alt="" /> : <AppWindow aria-hidden="true" />}
+              <BrandLogo
+                brandId={app.app_id}
+                src={logo}
+                fallback={<AppWindow aria-hidden="true" />}
+              />
             </span>
             <span className={styles.applicationCopy}>
-              <Link to={`${basePath}/applications/${encodeURIComponent(app.app_id)}`}>
-                {app.name || app.app_id}
-              </Link>
+              <span className={styles.applicationTitleRow}>
+                <Link to={`${basePath}/applications/${encodeURIComponent(app.app_id)}`}>
+                  {app.name || app.app_id}
+                </Link>
+                <CopyableId value={app.app_id} label="应用 ID" />
+              </span>
               <span title={app.description}>{app.description || '暂无描述'}</span>
             </span>
           </div>
         )
       },
-    },
-    {
-      accessor: 'app_id',
-      header: '客户端标识',
-      width: 180,
-      render: (_, app) => <code className={styles.clientId}>{app.app_id}</code>,
     },
     {
       key: 'redirects',

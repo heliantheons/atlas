@@ -1,3 +1,5 @@
+import { authConfig } from './auth'
+
 export type AtlasApplication = 'portal' | 'hermes' | 'chaos' | 'zwei'
 
 const applicationOrigins: Record<AtlasApplication, { production: string; port: number }> = {
@@ -14,4 +16,9 @@ export function getAtlasApplicationUrl(application: AtlasApplication, path = '/'
   return `${origin}${path}`
 }
 
-export const atlasEnvironmentLabel = import.meta.env.DEV ? '开发环境' : '生产环境'
+/** 个人中心地址，默认指向认证服务（Pallas / Aegis）的 `/u` 页面。 */
+export function getProfileUrl(): string {
+  const configured = import.meta.env.VITE_PROFILE_URL?.trim()
+  if (configured) return configured
+  return `${authConfig.endpoint.replace(/\/+$/, '')}/u`
+}

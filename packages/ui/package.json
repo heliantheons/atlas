@@ -6,8 +6,8 @@
   "exports": {
     "./user-menu": "./src/UserMenu/index.tsx",
     "./brand-colors": "./src/BrandColors/index.ts",
-    "./operations-shell": "./src/OperationsShell/index.tsx",
-    "./application-switcher": "./src/ApplicationSwitcher/index.tsx",
+    "./brand-logo": "./src/BrandLogo/index.tsx",
+    "./copyable-id": "./src/CopyableId/index.tsx",
     "./workbench-theme": "./src/workbenchTheme.ts"
   },
   "dependencies": {

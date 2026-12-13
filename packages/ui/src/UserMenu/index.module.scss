@@ -47,12 +47,13 @@
   gap: 10px;
   min-height: 40px;
   max-width: 240px;
-  padding: 4px 8px;
+  padding: 4px 10px 4px 6px;
   border: 0;
-  border-radius: calc(var(--radius) * 2.6);
+  border-radius: calc(var(--radius) * 1.8);
   background: transparent;
   cursor: pointer;
   text-align: left;
+  transition: background-color 140ms ease;
 
   &:hover {
     background: var(--muted);
@@ -73,7 +74,7 @@
 .userTriggerText,
 .userSummaryText {
   display: grid;
-  gap: 4px;
+  gap: 2px;
   min-width: 0;
 }
 
@@ -82,7 +83,8 @@
   overflow: hidden;
   color: var(--foreground);
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 550;
+  line-height: 1.25;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -92,9 +94,18 @@
   overflow: hidden;
   color: var(--atlas-muted);
   font-family: var(--atlas-mono);
-  font-size: 10px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.chevron {
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+  color: var(--atlas-muted);
 }
 
 .menuPopup {
@@ -114,4 +125,23 @@
 
 .copyButton {
   flex: 0 0 auto;
+}
+
+@media (max-width: 640px) {
+  .userTrigger {
+    justify-content: center;
+    width: 40px;
+    padding: 4px;
+  }
+
+  .userTriggerText,
+  .chevron {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .userTrigger {
+    transition: none;
+  }
 }

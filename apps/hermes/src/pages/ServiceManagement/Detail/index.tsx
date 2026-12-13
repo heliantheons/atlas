@@ -3,6 +3,7 @@ import { useRequest } from 'ahooks'
 import { Boxes, GitBranch, Info, Plus, Share2, ShieldCheck } from 'lucide-react'
 import { useParams } from 'react-router-dom'
 import { Alert, Button, Card, Empty, Spinner, Table, Tabs, Tag } from '@heliannuuthus/ui'
+import { CopyableId } from '@atlas/ui/copyable-id'
 import {
   PageHeader,
   formatDateTime,
@@ -81,13 +82,11 @@ export function Detail() {
     {
       key: 'subject',
       header: '主体',
-      width: 210,
+      width: 240,
       render: (_value, relation) => (
         <div className={styles.entityCell}>
           <Tag type="info">{subjectLabels[relation.subject_type] || relation.subject_type}</Tag>
-          <span className="max-w-32 truncate" title={relation.subject_id}>
-            {relation.subject_id}
-          </span>
+          <CopyableId value={relation.subject_id} label="主体 ID" />
         </div>
       ),
     },
@@ -100,13 +99,11 @@ export function Detail() {
     {
       key: 'object',
       header: '对象',
-      width: 210,
+      width: 240,
       render: (_value, relation) => (
         <div className={styles.entityCell}>
           <Tag>{relation.object_type}</Tag>
-          <span className="max-w-32 truncate" title={relation.object_id}>
-            {relation.object_id}
-          </span>
+          <CopyableId value={relation.object_id} label="对象 ID" />
         </div>
       ),
     },
@@ -139,9 +136,17 @@ export function Detail() {
       />
     )
   const detailItems: Array<{ label: string; value: ReactNode; wide?: boolean }> = [
-    { label: '服务 ID', value: <code>{data.service_id}</code> },
-    { label: '名称', value: data.name },
-    { label: '域 ID', value: <code>{data.domain_id}</code> },
+    {
+      label: '名称与标识',
+      value: (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="font-medium">{data.name || data.service_id}</span>
+          <CopyableId value={data.service_id} label="服务 ID" />
+          <CopyableId value={data.domain_id} label="域 ID" prefix="域" />
+        </div>
+      ),
+      wide: true,
+    },
     {
       label: '描述',
       value: data.description || <span className="text-muted-foreground">—</span>,
@@ -155,6 +160,12 @@ export function Detail() {
     <div className={styles.container}>
       <PageHeader
         title={data.name || '服务详情'}
+        meta={
+          <>
+            <CopyableId value={data.service_id} label="服务 ID" size="md" />
+            <CopyableId value={data.domain_id} label="域 ID" prefix="域" />
+          </>
+        }
         onBack={() => navigate('/services')}
         extra={<Button onClick={() => navigate(`/services/${serviceId}/edit`)}>编辑服务</Button>}
       />

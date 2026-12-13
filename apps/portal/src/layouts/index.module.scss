@@ -1,24 +1,104 @@
+.shell {
+  min-height: 100dvh;
+  background: var(--atlas-canvas);
+  color: var(--atlas-ink);
+}
+
+.skipLink {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: var(--z-tooltip, 80);
+  padding: 8px 12px;
+  border-radius: var(--radius);
+  background: var(--foreground);
+  color: var(--background);
+  transform: translateY(-160%);
+
+  &:focus {
+    transform: translateY(0);
+  }
+}
+
+.header {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-sticky, 10);
+  height: var(--atlas-header);
+  padding: 0 32px;
+  border-bottom: 1px solid var(--atlas-border);
+  background: var(--atlas-surface);
+}
+
+.headerInner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 1120px;
+  height: 100%;
+  margin: 0 auto;
+}
+
+.headerEnd {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-left: auto;
+}
+
 .searchTrigger {
+  height: 36px;
   gap: 8px;
-  min-height: 36px;
-  padding: 6px 8px;
+  padding-inline: 10px;
+  border: 1px solid var(--atlas-border);
+  border-radius: calc(var(--radius) * 1.8);
+  background: var(--atlas-canvas);
   color: var(--atlas-muted);
   font-size: 12px;
 
-  svg {
-    width: 15px;
-    height: 15px;
+  &:hover {
+    background: var(--muted);
+    color: var(--foreground);
   }
 
-  kbd {
-    margin-left: 16px;
-    font-size: 10px;
+  svg {
+    width: 14px;
+    height: 14px;
+  }
+}
+
+.searchKbd {
+  font-size: 10px;
+}
+
+.main {
+  min-width: 0;
+  padding: 40px 32px 64px;
+}
+
+@media (max-width: 900px) {
+  .header {
+    padding: 0 16px;
+  }
+
+  .main {
+    padding: 24px 16px 48px;
   }
 }
 
 @media (max-width: 520px) {
-  .searchTrigger span,
-  .searchTrigger kbd {
+  .headerEnd {
+    gap: 8px;
+  }
+
+  .searchLabel,
+  .searchKbd {
     display: none;
+  }
+
+  .searchTrigger {
+    width: 36px;
+    padding-inline: 0;
+    justify-content: center;
   }
 }

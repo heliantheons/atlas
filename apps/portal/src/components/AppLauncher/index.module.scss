@@ -1,7 +1,14 @@
 .dialog {
-  max-width: min(560px, calc(100vw - 32px));
+  width: min(560px, calc(100vw - 24px));
 }
 
 .command {
   width: 100%;
+}
+
+.brandIcon {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
 }

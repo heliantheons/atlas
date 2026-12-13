@@ -1,7 +1,8 @@
 import { useNavigate } from 'react-router-dom'
 import { useRequest } from 'ahooks'
-import { Button, Empty, Spinner, Tag } from '@heliannuuthus/ui'
-import { ArrowRight, FileCode2, Radio, ScrollText, Send, UploadCloud } from 'lucide-react'
+import { Alert, Button, Empty, Spinner, Tag } from '@heliannuuthus/ui'
+import { ArrowRight, FileCode2, Plus, ScrollText, UploadCloud } from 'lucide-react'
+import { CopyableId } from '@atlas/ui/copyable-id'
 import { chaosTemplateApi } from '@/services'
 import styles from './index.module.scss'
 
@@ -25,68 +26,64 @@ export function Dashboard() {
     .sort((left, right) => Date.parse(right.updated_at) - Date.parse(left.updated_at))
     .slice(0, 5)
 
+  const metrics = [
+    { label: '模板总数', value: templates.length, note: '已登记的邮件模板', path: '/templates' },
+    { label: '允许投递', value: enabled, note: '当前启用状态', path: '/templates' },
+    { label: '已停用', value: disabled, note: '暂不参与投递', path: '/templates' },
+    { label: '系统内置', value: builtIn, note: '只读内置模板', path: '/templates' },
+  ]
+
   return (
-    <div className={styles.page}>
+    <section className={styles.page} aria-labelledby="chaos-overview-title">
       <header className={styles.header}>
         <div>
-          <span className={styles.kicker}>DELIVERY CONTROL / OVERVIEW</span>
-          <h1>投递控制台</h1>
-          <p>从内容资产开始一次投递，或沿 Trace ID 检查它经过的完整路径。</p>
+          <h1 id="chaos-overview-title">运行概览</h1>
+          <p>管理可复用的 Go 邮件模板、签发直传对象，并按 Trace ID 检索运行日志。</p>
         </div>
         <div className={styles.headerActions}>
           <Button variant="outline" onClick={() => navigate('/logs')}>
             <ScrollText aria-hidden="true" /> 检索日志
           </Button>
           <Button onClick={() => navigate('/templates/create')}>
-            <FileCode2 aria-hidden="true" /> 创建模板
+            <Plus aria-hidden="true" /> 创建模板
           </Button>
         </div>
       </header>
 
-      <section className={styles.signalBand} aria-label="Chaos 当前状态">
-        <div
-          className={styles.signalLead}
-          data-state={error ? 'error' : loading ? 'loading' : 'ready'}
-        >
-          {loading ? <Spinner /> : <Radio aria-hidden="true" />}
-          <div>
-            <span>MANAGEMENT API</span>
-            <strong>{loading ? '正在连接' : error ? '接口不可用' : '管理接口已响应'}</strong>
-          </div>
-          {error ? (
-            <Button size="sm" variant="outline" onClick={refresh}>
-              重试
+      {error ? (
+        <Alert
+          variant="error"
+          title="Chaos 管理接口暂不可用"
+          description="无法读取模板资产，请确认服务连接后重试。"
+          action={
+            <Button variant="outline" onClick={refresh}>
+              重新加载
             </Button>
-          ) : null}
-        </div>
-        <dl>
-          <div>
-            <dt>模板总数</dt>
-            <dd>{loading ? '—' : templates.length}</dd>
-          </div>
-          <div>
-            <dt>允许投递</dt>
-            <dd>{loading ? '—' : enabled}</dd>
-          </div>
-          <div>
-            <dt>已停用</dt>
-            <dd>{loading ? '—' : disabled}</dd>
-          </div>
-          <div>
-            <dt>系统内置</dt>
-            <dd>{loading ? '—' : builtIn}</dd>
-          </div>
-        </dl>
-      </section>
+          }
+        />
+      ) : null}
+
+      <div className={styles.metrics} aria-label="模板统计">
+        {metrics.map(metric => (
+          <button
+            key={metric.label}
+            type="button"
+            className={styles.metric}
+            onClick={() => navigate(metric.path)}
+          >
+            <span>{metric.label}</span>
+            <strong>{loading || error ? '—' : metric.value}</strong>
+            <small>{metric.note}</small>
+            <ArrowRight aria-hidden="true" />
+          </button>
+        ))}
+      </div>
 
       <div className={styles.workbench}>
-        <section className={styles.recent}>
-          <div className={styles.sectionHeader}>
-            <div>
-              <span>RECENT ASSETS</span>
-              <h2>最近更新的模板</h2>
-            </div>
-            <Button variant="ghost" onClick={() => navigate('/templates')}>
+        <section className={styles.panel} aria-labelledby="recent-templates-title">
+          <div className={styles.panelHeader}>
+            <h2 id="recent-templates-title">最近更新的模板</h2>
+            <Button variant="ghost" size="sm" onClick={() => navigate('/templates')}>
               全部模板 <ArrowRight aria-hidden="true" />
             </Button>
           </div>
@@ -94,80 +91,90 @@ export function Dashboard() {
             <div className={styles.state}>
               <Spinner /> 正在读取内容资产…
             </div>
-          ) : null}
-          {!loading && error ? <div className={styles.state}>无法读取模板，请重试。</div> : null}
-          {!loading && !error && recent.length === 0 ? (
-            <Empty
-              title="还没有模板"
-              description="创建一份模板后，它会显示在这里。"
-              actions={<Button onClick={() => navigate('/templates/create')}>创建模板</Button>}
-            />
-          ) : null}
-          {!loading && !error
-            ? recent.map(template => (
-                <button
-                  key={template.template_id}
-                  type="button"
-                  className={styles.assetRow}
-                  onClick={() => navigate(`/templates/${template.template_id}`)}
-                >
+          ) : error ? (
+            <div className={styles.state}>无法读取模板，请重试。</div>
+          ) : recent.length === 0 ? (
+            <div className={styles.emptyWrap}>
+              <Empty
+                title="还没有模板"
+                description="创建一份模板后，它会显示在这里。"
+                actions={<Button onClick={() => navigate('/templates/create')}>创建模板</Button>}
+              />
+            </div>
+          ) : (
+            <div className={styles.assetList}>
+              {recent.map(template => (
+                <article key={template.template_id} className={styles.assetRow}>
                   <span className={styles.assetIcon}>
                     <FileCode2 aria-hidden="true" />
                   </span>
-                  <span className={styles.assetIdentity}>
-                    <strong>{template.name}</strong>
-                    <code>{template.template_id}</code>
-                  </span>
+                  <div className={styles.assetIdentity}>
+                    <button
+                      type="button"
+                      className={styles.assetTitle}
+                      onClick={() => navigate(`/templates/${template.template_id}`)}
+                    >
+                      {template.name}
+                    </button>
+                    <CopyableId value={template.template_id} label="模板 ID" />
+                  </div>
                   <span className={styles.assetSubject}>{template.subject}</span>
                   <Tag type={template.is_enabled ? 'success' : 'default'}>
                     {template.is_enabled ? '启用' : '停用'}
                   </Tag>
                   <time dateTime={template.updated_at}>{formatRelative(template.updated_at)}</time>
-                  <ArrowRight className={styles.assetArrow} aria-hidden="true" />
-                </button>
-              ))
-            : null}
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label={`打开 ${template.name}`}
+                    onClick={() => navigate(`/templates/${template.template_id}`)}
+                  >
+                    <ArrowRight className={styles.assetArrow} aria-hidden="true" />
+                  </Button>
+                </article>
+              ))}
+            </div>
+          )}
         </section>
 
-        <aside className={styles.commandRail}>
-          <div className={styles.sectionHeader}>
-            <div>
-              <span>QUICK COMMANDS</span>
-              <h2>发起操作</h2>
-            </div>
+        <aside className={styles.panel} aria-labelledby="quick-commands-title">
+          <div className={styles.panelHeader}>
+            <h2 id="quick-commands-title">快捷操作</h2>
           </div>
-          <button type="button" onClick={() => navigate('/templates/create')}>
-            <span>
-              <FileCode2 aria-hidden="true" />
-            </span>
-            <div>
-              <strong>设计邮件</strong>
-              <p>创建可复用的 Go template 内容。</p>
-            </div>
-            <ArrowRight aria-hidden="true" />
-          </button>
-          <button type="button" onClick={() => navigate('/files')}>
-            <span>
-              <UploadCloud aria-hidden="true" />
-            </span>
-            <div>
-              <strong>上传对象</strong>
-              <p>签发地址后直接上传到对象存储。</p>
-            </div>
-            <ArrowRight aria-hidden="true" />
-          </button>
-          <button type="button" onClick={() => navigate('/templates')}>
-            <span>
-              <Send aria-hidden="true" />
-            </span>
-            <div>
-              <strong>测试投递</strong>
-              <p>从模板详情发起一次真实队列投递。</p>
-            </div>
-            <ArrowRight aria-hidden="true" />
-          </button>
+          <div className={styles.commandList}>
+            <button type="button" onClick={() => navigate('/templates/create')}>
+              <span className={styles.commandIcon}>
+                <FileCode2 aria-hidden="true" />
+              </span>
+              <span className={styles.commandCopy}>
+                <strong>创建邮件模板</strong>
+                <small>编写可复用的 Go template 内容与渲染预览</small>
+              </span>
+              <ArrowRight aria-hidden="true" />
+            </button>
+            <button type="button" onClick={() => navigate('/files')}>
+              <span className={styles.commandIcon}>
+                <UploadCloud aria-hidden="true" />
+              </span>
+              <span className={styles.commandCopy}>
+                <strong>上传对象</strong>
+                <small>签发预签名地址后直传对象存储</small>
+              </span>
+              <ArrowRight aria-hidden="true" />
+            </button>
+            <button type="button" onClick={() => navigate('/logs')}>
+              <span className={styles.commandIcon}>
+                <ScrollText aria-hidden="true" />
+              </span>
+              <span className={styles.commandCopy}>
+                <strong>检索运行日志</strong>
+                <small>按服务、级别或 Trace ID 追踪历史与实时日志流</small>
+              </span>
+              <ArrowRight aria-hidden="true" />
+            </button>
+          </div>
         </aside>
       </div>
-    </div>
+    </section>
   )
 }

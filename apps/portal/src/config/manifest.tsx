@@ -7,11 +7,12 @@ import {
   FileText,
   Flame,
   Heart,
+  ScrollText,
   Server,
   Tags,
   Users,
 } from 'lucide-react'
-import { getAtlasApplicationUrl, getBrandLogoUrl } from '@atlas/shared'
+import { getAtlasApplicationUrl, getBrandLogoUrl, type AtlasApplication } from '@atlas/shared'
 import { PRODUCT_BRAND_COLORS } from '@atlas/ui/brand-colors'
 
 export interface AtlasCapability {
@@ -23,7 +24,7 @@ export interface AtlasCapability {
 }
 
 export interface AtlasAppManifest {
-  id: string
+  id: Exclude<AtlasApplication, 'portal'>
   name: string
   category: string
   description: string
@@ -48,69 +49,121 @@ export interface AtlasLaunchTarget {
   keywords: string[]
 }
 
-export interface RecentLaunch {
-  key: string
-  visitedAt: number
-}
-
 export const atlasApps: AtlasAppManifest[] = [
   {
     id: 'hermes',
     name: 'Hermes',
-    category: '身份与权限',
-    description: '管理身份、应用、服务与访问关系',
+    category: '身份与访问',
+    description: '管理工作域、应用、服务与访问关系',
     logo: getBrandLogoUrl('hermes')!,
     origin: new URL(getAtlasApplicationUrl('hermes')).origin,
     homePath: '/',
     color: PRODUCT_BRAND_COLORS.hermes,
     tint: '#fff1e8',
     capabilities: [
-      { id: 'domains', name: '选择域', path: '/', icon: <Building2 /> },
       {
-        id: 'services',
-        name: '服务管理',
-        path: '/?next=services',
-        icon: <Server />,
+        id: 'domains',
+        name: '选择工作域',
+        path: '/',
+        icon: <Building2 />,
+        keywords: ['domain', '域'],
       },
       {
         id: 'applications',
         name: '应用管理',
         path: '/?next=applications',
         icon: <AppWindow />,
+        keywords: ['app', 'oauth', 'oidc'],
       },
-      { id: 'groups', name: '组管理', path: '/?next=groups', icon: <Users /> },
+      {
+        id: 'services',
+        name: '服务管理',
+        path: '/?next=services',
+        icon: <Server />,
+        keywords: ['service', 'challenge'],
+      },
+      {
+        id: 'groups',
+        name: '用户组管理',
+        path: '/?next=groups',
+        icon: <Users />,
+        keywords: ['group'],
+      },
     ],
   },
   {
     id: 'chaos',
     name: 'Chaos',
     category: '消息与文件',
-    description: '集中处理消息模板、发送任务与文件',
+    description: '检索运行日志、维护邮件模板与对象直传',
     logo: getBrandLogoUrl('chaos')!,
     origin: new URL(getAtlasApplicationUrl('chaos')).origin,
     homePath: '/dashboard',
     color: PRODUCT_BRAND_COLORS.chaos,
     tint: '#f0f2f5',
     capabilities: [
-      { id: 'templates', name: '邮件模板', path: '/templates', icon: <FileText /> },
-      { id: 'files', name: '对象上传', path: '/files', icon: <CloudUpload /> },
+      {
+        id: 'logs',
+        name: '日志检索',
+        path: '/logs',
+        icon: <ScrollText />,
+        keywords: ['log', 'trace', 'sse'],
+      },
+      {
+        id: 'templates',
+        name: '邮件模板',
+        path: '/templates',
+        icon: <FileText />,
+        keywords: ['mail', 'template'],
+      },
+      {
+        id: 'files',
+        name: '对象上传',
+        path: '/files',
+        icon: <CloudUpload />,
+        keywords: ['upload', 'presign', 'file'],
+      },
     ],
   },
   {
     id: 'zwei',
     name: 'Zwei',
     category: '内容与推荐',
-    description: '运营菜谱、内容标签与个性化推荐',
+    description: '运营菜谱目录、内容标签与个性化推荐',
     logo: getBrandLogoUrl('zwei')!,
     origin: new URL(getAtlasApplicationUrl('zwei')).origin,
     homePath: '/',
     color: PRODUCT_BRAND_COLORS.zwei,
     tint: '#fff0ee',
     capabilities: [
-      { id: 'recipes', name: '菜谱管理', path: '/recipes', icon: <BookOpen /> },
-      { id: 'favorites', name: '收藏管理', path: '/favorites', icon: <Heart /> },
-      { id: 'recommend', name: '推荐系统', path: '/recommend', icon: <Flame /> },
-      { id: 'tags', name: '标签管理', path: '/tags', icon: <Tags /> },
+      {
+        id: 'recipes',
+        name: '菜谱管理',
+        path: '/recipes',
+        icon: <BookOpen />,
+        keywords: ['recipe'],
+      },
+      {
+        id: 'tags',
+        name: '标签管理',
+        path: '/tags',
+        icon: <Tags />,
+        keywords: ['tag', '菜系', '口味'],
+      },
+      {
+        id: 'recommend',
+        name: '推荐系统',
+        path: '/recommend',
+        icon: <Flame />,
+        keywords: ['recommend'],
+      },
+      {
+        id: 'favorites',
+        name: '收藏管理',
+        path: '/favorites',
+        icon: <Heart />,
+        keywords: ['favorite'],
+      },
     ],
   },
 ]
@@ -125,7 +178,7 @@ export const launchTargets: AtlasLaunchTarget[] = atlasApps.flatMap(app => [
     href: `${app.origin}${app.homePath}`,
     color: app.color,
     tint: app.tint,
-    keywords: [app.name, app.description],
+    keywords: [app.name, app.category, app.description],
   },
   ...app.capabilities.map(capability => ({
     key: `${app.id}:${capability.id}`,
@@ -137,37 +190,12 @@ export const launchTargets: AtlasLaunchTarget[] = atlasApps.flatMap(app => [
     color: app.color,
     tint: app.tint,
     icon: capability.icon,
-    keywords: [app.name, capability.name, ...(capability.keywords ?? [])],
+    keywords: [app.name, app.category, capability.name, ...(capability.keywords ?? [])],
   })),
 ])
 
-const RECENT_STORAGE_KEY = 'atlas:recent-launches'
-
-export function getRecentLaunches(): RecentLaunch[] {
-  try {
-    const value = window.localStorage.getItem(RECENT_STORAGE_KEY)
-    if (!value) return []
-    const parsed = JSON.parse(value) as RecentLaunch[]
-    return Array.isArray(parsed) ? parsed : []
-  } catch {
-    return []
-  }
-}
-
 export function openLaunchTarget(target: AtlasLaunchTarget) {
-  recordLaunchTarget(target)
   window.location.assign(target.href)
-}
-
-export function recordLaunchTarget(target: AtlasLaunchTarget) {
-  const recent = getRecentLaunches().filter(item => item.key !== target.key)
-  const next = [{ key: target.key, visitedAt: Date.now() }, ...recent].slice(0, 6)
-
-  try {
-    window.localStorage.setItem(RECENT_STORAGE_KEY, JSON.stringify(next))
-  } catch {
-    // Navigation should still work when storage is unavailable.
-  }
 }
 
 export function getTargetByKey(key: string) {

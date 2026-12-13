@@ -5,7 +5,7 @@ import path from 'node:path'
 
 const supportedExtensions = new Set(['.css', '.less', '.sass', '.scss'])
 const ignoredDirectories = new Set(['.git', 'dist', 'node_modules'])
-const defaultTargets = ['apps/hermes/src', 'packages/ui/src', 'packages/shared/src']
+const defaultTargets = ['apps', 'packages']
 
 const policies = [
   {

@@ -131,6 +131,22 @@
   gap: 4px;
   min-width: 0;
 
+  > span:last-child {
+    overflow: hidden;
+    color: var(--atlas-muted);
+    font-size: 11px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.applicationTitleRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+
   a {
     overflow: hidden;
     color: var(--foreground);
@@ -149,20 +165,6 @@
       outline-offset: 2px;
     }
   }
-
-  > span {
-    overflow: hidden;
-    color: var(--atlas-muted);
-    font-size: 11px;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-}
-
-.clientId {
-  color: var(--secondary-foreground);
-  font-family: var(--atlas-mono);
-  font-size: 11px;
 }
 
 .callbackCell {

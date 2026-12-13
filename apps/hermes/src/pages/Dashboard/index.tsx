@@ -1,12 +1,13 @@
 import { useMemo } from 'react'
 import { Alert, Button, Empty, Skeleton } from '@heliannuuthus/ui'
-import { AppWindow, ArrowRight, Plus, Server, ShieldCheck, Users } from 'lucide-react'
+import { AppWindow, ArrowRight, Plus, Server, Settings, ShieldCheck, Users } from 'lucide-react'
 import { useRequest } from 'ahooks'
 import { formatDateTime, isExpiringSoon } from '@atlas/shared'
+import { CopyableId } from '@atlas/ui/copyable-id'
+import { getIdpTypeLabel } from '@/constants/idp'
 import { useAppNavigate, useDomainId } from '@/contexts/DomainContext'
 import { applicationApi, domainApi, groupApi, relationshipApi, serviceApi } from '@/services'
 import type { Application, Group, Relationship, Service } from '@/types'
-import { collectCursorPages, collectScopedCursorPages } from '@/utils/pagination'
 import styles from './index.module.scss'
 
 type ResourceKind = 'application' | 'service' | 'group' | 'relationship'
@@ -77,29 +78,43 @@ export function Dashboard() {
 
   const { data, loading, error, refresh } = useRequest(
     async () => {
-      const [domain, servicesData, applicationsData] = await Promise.all([
+      const [domain, idpConfigs, servicesPage, applicationsPage] = await Promise.all([
         domainApi.getDetail(domainId!),
-        collectCursorPages(token => serviceApi.getList(domainId!, undefined, { token, size: 100 })),
-        collectCursorPages(token =>
-          applicationApi.getList(domainId!, undefined, { token, size: 100 })
-        ),
+        domainApi.getIDPConfigs(domainId!).catch(() => []),
+        serviceApi.getList(domainId!, undefined, { size: 100 }),
+        applicationApi.getList(domainId!, undefined, { size: 100 }),
       ])
-      const serviceIds = servicesData.map(service => service.service_id)
-      const [groupsData, relationshipsData] = await Promise.all([
-        collectScopedCursorPages(serviceIds, (serviceId, token) =>
-          groupApi.getList({ service_id: serviceId }, { token, size: 100 })
+      const servicesData = servicesPage.items
+      const applicationsData = applicationsPage.items
+      const scopedServiceIds = servicesData.slice(0, 12).map(service => service.service_id)
+      const [groupPages, relationshipPages] = await Promise.all([
+        Promise.all(
+          scopedServiceIds.map(serviceId =>
+            groupApi.getList({ service_id: serviceId }, { size: 50 })
+          )
         ),
-        collectScopedCursorPages(serviceIds, (serviceId, token) =>
-          relationshipApi.getList({ service_id: serviceId }, { token, size: 100 })
+        Promise.all(
+          scopedServiceIds.map(serviceId =>
+            relationshipApi.getList({ service_id: serviceId }, { size: 50 })
+          )
         ),
       ])
 
       return {
         domain,
+        idpConfigs,
         services: servicesData,
         applications: applicationsData,
-        groups: groupsData,
-        relationships: relationshipsData,
+        groups: groupPages.flatMap(page => page.items),
+        relationships: relationshipPages.flatMap(page => page.items),
+        hasMoreServices: Boolean(servicesPage.next),
+        hasMoreApplications: Boolean(applicationsPage.next),
+        hasMoreGroups:
+          servicesData.length > scopedServiceIds.length ||
+          groupPages.some(page => Boolean(page.next)),
+        hasMoreRelationships:
+          servicesData.length > scopedServiceIds.length ||
+          relationshipPages.some(page => Boolean(page.next)),
       }
     },
     { ready: Boolean(domainId), refreshDeps: [domainId] }
@@ -126,15 +141,25 @@ export function Dashboard() {
   const metrics = [
     {
       label: '应用',
-      value: viewModel.applications.length,
+      value: `${viewModel.applications.length}${data?.hasMoreApplications ? '+' : ''}`,
       note: '当前工作域的客户端',
       path: 'applications',
     },
-    { label: '服务', value: viewModel.services.length, note: '受保护的资源服务', path: 'services' },
-    { label: '用户组', value: viewModel.groups.length, note: '服务内的用户组织', path: 'groups' },
+    {
+      label: '服务',
+      value: `${viewModel.services.length}${data?.hasMoreServices ? '+' : ''}`,
+      note: '受保护的资源服务',
+      path: 'services',
+    },
+    {
+      label: '用户组',
+      value: `${viewModel.groups.length}${data?.hasMoreGroups ? '+' : ''}`,
+      note: '服务内的用户组织',
+      path: 'groups',
+    },
     {
       label: '授权关系',
-      value: viewModel.relationships.length,
+      value: `${viewModel.relationships.length}${data?.hasMoreRelationships ? '+' : ''}`,
       note: `${viewModel.expiringRelations} 条临近到期`,
       path: 'relationships',
     },
@@ -147,10 +172,16 @@ export function Dashboard() {
           <h1 id="domain-overview-title">域概览</h1>
           <p>{data?.domain.name || domainId} · 应用、服务与访问权限</p>
         </div>
-        <Button onClick={() => navigate('applications/create')}>
-          <Plus aria-hidden="true" />
-          创建应用
-        </Button>
+        <div className={styles.headerActions}>
+          <Button variant="outline" onClick={() => navigate('settings')}>
+            <Settings aria-hidden="true" />
+            域与身份源
+          </Button>
+          <Button onClick={() => navigate('applications/create')}>
+            <Plus aria-hidden="true" />
+            创建应用
+          </Button>
+        </div>
       </header>
       {error ? (
         <Alert
@@ -164,6 +195,36 @@ export function Dashboard() {
           }
         />
       ) : null}
+      <section className={styles.domainSummary} aria-label="当前工作域信息">
+        <div className={styles.domainMeta}>
+          <div className={styles.domainTitleRow}>
+            <h2>{data?.domain.name || domainId}</h2>
+            <CopyableId value={domainId!} label="域 ID" />
+          </div>
+          <p>{data?.domain.description || '暂未添加工作域描述。'}</p>
+        </div>
+        <div className={styles.domainIdps}>
+          <span className={styles.domainIdpLabel}>
+            已启用身份源（{loading ? '…' : (data?.idpConfigs.length ?? 0)}）
+          </span>
+          {loading ? (
+            <Skeleton className="h-7 w-48" />
+          ) : data?.idpConfigs.length ? (
+            <ul className={styles.domainIdpList}>
+              {data.idpConfigs.map(config => (
+                <li key={config.idp_type} title={`${config.idp_type} · ${config.t_app_id}`}>
+                  <span>{getIdpTypeLabel(config.idp_type)}</span>
+                  <code>{config.idp_type}</code>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <span className={styles.domainIdpEmpty}>
+              尚未配置身份源，前往「域与身份源」添加后应用才可选用。
+            </span>
+          )}
+        </div>
+      </section>
       <div className={styles.metrics} aria-label="资源统计">
         {metrics.map(metric => (
           <button
@@ -212,20 +273,32 @@ export function Dashboard() {
             ) : group.rows.length ? (
               <div className={styles.resourceRows}>
                 {group.rows.slice(0, 5).map(row => (
-                  <button
-                    key={row.id}
-                    type="button"
-                    onClick={() => navigate(`${group.path}/${encodeURIComponent(row.id)}`)}
-                  >
+                  <div key={row.id} className={styles.resourceRow}>
                     <span className={styles.resourceIcon}>
                       {group.path === 'applications' ? <AppWindow /> : <Server />}
                     </span>
-                    <span>
-                      <strong>{row.name || row.id}</strong>
-                      <code>{row.id}</code>
-                    </span>
-                    <ArrowRight aria-hidden="true" />
-                  </button>
+                    <div className={styles.resourceIdentity}>
+                      <button
+                        type="button"
+                        className={styles.resourceName}
+                        onClick={() => navigate(`${group.path}/${encodeURIComponent(row.id)}`)}
+                      >
+                        {row.name || row.id}
+                      </button>
+                      <CopyableId
+                        value={row.id}
+                        label={group.path === 'applications' ? '应用 ID' : '服务 ID'}
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      className={styles.resourceArrow}
+                      aria-label={`进入 ${row.name || row.id}`}
+                      onClick={() => navigate(`${group.path}/${encodeURIComponent(row.id)}`)}
+                    >
+                      <ArrowRight aria-hidden="true" />
+                    </button>
+                  </div>
                 ))}
               </div>
             ) : (

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useRequest } from 'ahooks'
 import { Button, Dialog, Empty, Input, Spinner, Tag, toast } from '@heliannuuthus/ui'
 import { ArrowRight, FileCode2, Plus, RefreshCw, Search, Trash2 } from 'lucide-react'
+import { CopyableId } from '@atlas/ui/copyable-id'
 import { chaosTemplateApi, type EmailTemplate } from '@/services'
 import styles from './index.module.scss'
 
@@ -118,21 +119,31 @@ export function List() {
         {!loading && !error
           ? templates.map(template => (
               <article key={template.template_id} className={styles.row}>
-                <button
-                  type="button"
-                  className={styles.identity}
-                  onClick={() => navigate(`/templates/${template.template_id}`)}
-                >
+                <div className={styles.identity}>
                   <span className={styles.templateMark}>
                     <FileCode2 aria-hidden="true" />
                   </span>
-                  <span>
-                    <strong>{template.name}</strong>
-                    <code>{template.template_id}</code>
+                  <div className={styles.identityBody}>
+                    <div className={styles.identityTitle}>
+                      <button
+                        type="button"
+                        className={styles.nameLink}
+                        onClick={() => navigate(`/templates/${template.template_id}`)}
+                      >
+                        {template.name}
+                      </button>
+                      <CopyableId value={template.template_id} label="模板 ID" />
+                    </div>
                     <small>{template.subject}</small>
-                  </span>
-                </button>
-                <span className={styles.service}>{template.service_id || '全局'}</span>
+                  </div>
+                </div>
+                <span className={styles.service}>
+                  {template.service_id ? (
+                    <CopyableId value={template.service_id} label="服务 ID" />
+                  ) : (
+                    '全局'
+                  )}
+                </span>
                 <span className={styles.tags}>
                   <Tag type={template.is_enabled ? 'success' : 'default'}>
                     {template.is_enabled ? '启用' : '停用'}

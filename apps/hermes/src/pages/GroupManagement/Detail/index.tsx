@@ -25,6 +25,7 @@ import {
   toast,
 } from '@heliannuuthus/ui'
 import { PageHeader, formatDateTime, formatRelativeTime, isExpiringSoon } from '@atlas/shared'
+import { CopyableId } from '@atlas/ui/copyable-id'
 import { useAppNavigate } from '@/contexts/DomainContext'
 import { groupApi, relationshipApi } from '@/services'
 import type { Relationship } from '@/types'
@@ -108,8 +109,8 @@ export function Detail() {
     {
       key: 'service',
       header: '服务',
-      width: 140,
-      render: (_value, relation) => <Tag>{relation.service_id}</Tag>,
+      width: 180,
+      render: (_value, relation) => <CopyableId value={relation.service_id} label="服务 ID" />,
     },
     {
       key: 'relation',
@@ -123,9 +124,7 @@ export function Detail() {
       render: (_value, relation) => (
         <div className={styles.entityCell}>
           <Tag type="info">{relation.object_type}</Tag>
-          <span className="max-w-40 truncate" title={relation.object_id}>
-            {relation.object_id}
-          </span>
+          <CopyableId value={relation.object_id} label="对象 ID" />
         </div>
       ),
     },
@@ -158,9 +157,17 @@ export function Detail() {
       />
     )
   const detailItems: Array<{ label: string; value: ReactNode; wide?: boolean }> = [
-    { label: '组 ID', value: <code>{data.group_id}</code> },
-    { label: '所属服务', value: <code>{data.service_id}</code> },
-    { label: '名称', value: data.name },
+    {
+      label: '名称与标识',
+      value: (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="font-medium">{data.name || data.group_id}</span>
+          <CopyableId value={data.group_id} label="组 ID" />
+          <CopyableId value={data.service_id} label="服务 ID" prefix="所属服务" />
+        </div>
+      ),
+      wide: true,
+    },
     {
       label: '描述',
       value: data.description || <span className="text-muted-foreground">—</span>,
@@ -173,6 +180,12 @@ export function Detail() {
     <div className={styles.container}>
       <PageHeader
         title={data.name || '组详情'}
+        meta={
+          <>
+            <CopyableId value={data.group_id} label="组 ID" size="md" />
+            <CopyableId value={data.service_id} label="服务 ID" prefix="所属服务" />
+          </>
+        }
         onBack={() => navigate('/groups')}
         extra={
           <div className="flex items-center gap-2">
@@ -248,9 +261,11 @@ export function Detail() {
                             <span className="flex size-8 items-center justify-center rounded-full bg-muted">
                               <User className="size-4" />
                             </span>
-                            <span className={styles.memberName} title={userId}>
-                              {userId}
-                            </span>
+                            <CopyableId
+                              value={userId}
+                              label="用户 ID"
+                              className={styles.memberName}
+                            />
                           </li>
                         ))}
                       </ul>

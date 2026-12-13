@@ -16,7 +16,8 @@ import ReactFlow, {
   type EdgeTypes,
 } from 'reactflow'
 import 'reactflow/dist/style.css'
-import { Alert, Button, Card, Dialog, Spinner, Table, toast } from '@heliannuuthus/ui'
+import { Alert, Button, Card, Dialog, Spinner, Table, Tag, toast } from '@heliannuuthus/ui'
+import { CopyableId } from '@atlas/ui/copyable-id'
 import { Trash2 } from 'lucide-react'
 import { serviceApi, applicationApi, groupApi, relationshipApi } from '@/services'
 import { useDomainId } from '@/contexts/DomainContext'
@@ -405,36 +406,31 @@ function GraphCanvas() {
   // 表格列定义
   const columns: Table.Column<Relationship>[] = [
     {
-      key: 'subject_type',
-      header: '主体类型',
-      width: 100,
-      render: (_value, row) => row.subject_type,
-    },
-    {
-      key: 'subject_id',
-      header: '主体 ID',
-      width: 150,
+      key: 'subject',
+      header: '主体',
+      width: 240,
       render: (_value, row) => (
-        <code className="block max-w-40 truncate" title={row.subject_id}>
-          {row.subject_id}
-        </code>
+        <div className="flex items-center gap-1.5">
+          <Tag type="info">{row.subject_type}</Tag>
+          <CopyableId value={row.subject_id} label="主体 ID" />
+        </div>
       ),
     },
-    { key: 'relation', header: '关系', width: 100, render: (_value, row) => row.relation },
     {
-      key: 'object_type',
-      header: '对象类型',
-      width: 100,
-      render: (_value, row) => row.object_type,
+      key: 'relation',
+      header: '关系',
+      width: 110,
+      render: (_value, row) => <Tag type="primary">{row.relation}</Tag>,
     },
     {
-      key: 'object_id',
-      header: '对象 ID',
-      width: 150,
+      key: 'object',
+      header: '对象',
+      width: 240,
       render: (_value, row) => (
-        <code className="block max-w-40 truncate" title={row.object_id}>
-          {row.object_id}
-        </code>
+        <div className="flex items-center gap-1.5">
+          <Tag>{row.object_type}</Tag>
+          <CopyableId value={row.object_id} label="对象 ID" />
+        </div>
       ),
     },
     {

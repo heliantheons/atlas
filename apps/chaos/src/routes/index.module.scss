@@ -1,0 +1,9 @@
+.lazyFallback {
+  display: flex;
+  min-height: 224px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--atlas-muted);
+  font-size: 13px;
+}

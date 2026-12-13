@@ -1,6 +1,6 @@
-import { BookOpen, Copy, LogOut, Settings, UserRound } from 'lucide-react'
+import { BookOpen, ChevronDown, Copy, LogOut, Settings, UserRound } from 'lucide-react'
 import { Avatar, DropdownMenu, type DropdownMenuEntry, Tooltip, cn, toast } from '@heliannuuthus/ui'
-import { useAtlasAuth } from '@atlas/shared'
+import { getProfileUrl, useAtlasAuth } from '@atlas/shared'
 import styles from './index.module.scss'
 
 const getUserInitials = (name?: string) => {
@@ -20,6 +20,7 @@ const truncateOpenId = (openId: string, head = 8, tail = 4) => {
 interface UserMenuProps {
   brandColor?: string
   docUrl?: string
+  profileUrl?: string | null
   compact?: boolean
   onProfile?: () => void
   onSettings?: () => void
@@ -28,6 +29,7 @@ interface UserMenuProps {
 export function UserMenu({
   brandColor = 'var(--atlas-primary)',
   docUrl,
+  profileUrl = getProfileUrl(),
   compact = false,
   onProfile,
   onSettings,
@@ -36,6 +38,7 @@ export function UserMenu({
   const userName = user?.nickname
   const userAvatar = user?.picture ?? undefined
   const initials = getUserInitials(userName)
+  const hasProfileEntry = Boolean(onProfile || profileUrl)
 
   const copyOpenId = async () => {
     if (!user?.sub) return
@@ -91,14 +94,21 @@ export function UserMenu({
       ),
     },
     { type: 'separator' },
-    ...(onProfile
+    ...(hasProfileEntry
       ? [
-          {
-            type: 'item' as const,
-            label: '个人中心',
-            icon: <UserRound aria-hidden="true" />,
-            onSelect: onProfile,
-          },
+          onProfile
+            ? {
+                type: 'item' as const,
+                label: '个人中心',
+                icon: <UserRound aria-hidden="true" />,
+                onSelect: onProfile,
+              }
+            : {
+                type: 'item' as const,
+                label: '个人中心',
+                icon: <UserRound aria-hidden="true" />,
+                href: profileUrl!,
+              },
         ]
       : []),
     ...(onSettings
@@ -111,7 +121,7 @@ export function UserMenu({
           },
         ]
       : []),
-    ...(onProfile || onSettings ? [{ type: 'separator' as const }] : []),
+    ...(hasProfileEntry || onSettings ? [{ type: 'separator' as const }] : []),
     {
       type: 'item',
       label: '退出登录',
@@ -161,12 +171,17 @@ export function UserMenu({
               }}
             />
             {!compact ? (
-              <span className={styles.userTriggerText}>
-                <span className={styles.userTriggerName}>{userName || '用户'}</span>
-                {user?.sub ? (
-                  <span className={styles.userTriggerOpenid}>{truncateOpenId(user.sub)}</span>
-                ) : null}
-              </span>
+              <>
+                <span className={styles.userTriggerText}>
+                  <span className={styles.userTriggerName}>{userName || '用户'}</span>
+                  {user?.sub ? (
+                    <span className={styles.userTriggerOpenid} translate="no" title={user.sub}>
+                      {truncateOpenId(user.sub)}
+                    </span>
+                  ) : null}
+                </span>
+                <ChevronDown className={styles.chevron} aria-hidden="true" />
+              </>
             ) : null}
           </button>
         }
