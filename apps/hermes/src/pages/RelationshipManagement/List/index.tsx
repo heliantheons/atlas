@@ -16,6 +16,7 @@ import {
   toast,
 } from '@heliannuuthus/ui'
 import { formatRelativeTime, isExpiringSoon } from '@atlas/shared'
+import { CopyableId } from '@atlas/ui/copyable-id'
 import { useAppNavigate, useDomainId } from '@/contexts/DomainContext'
 import { relationshipApi, serviceApi } from '@/services'
 import type { Relationship } from '@/types'
@@ -146,15 +147,13 @@ export function List() {
       {
         key: 'subject',
         header: '主体',
-        width: 220,
+        width: 240,
         render: (_value, relation) => (
           <div className={styles.entityCell}>
             <Tag type="info">
               {subjectTypeLabels[relation.subject_type] || relation.subject_type}
             </Tag>
-            <span className="max-w-32 truncate" title={relation.subject_id}>
-              {relation.subject_id}
-            </span>
+            <CopyableId value={relation.subject_id} label="主体 ID" className="max-w-36" />
           </div>
         ),
       },
@@ -167,13 +166,11 @@ export function List() {
       {
         key: 'object',
         header: '对象',
-        width: 220,
+        width: 240,
         render: (_value, relation) => (
           <div className={styles.entityCell}>
             <Tag>{relation.object_type}</Tag>
-            <span className="max-w-32 truncate" title={relation.object_id}>
-              {relation.object_id}
-            </span>
+            <CopyableId value={relation.object_id} label="对象 ID" className="max-w-36" />
           </div>
         ),
       },
@@ -217,8 +214,10 @@ export function List() {
       result.unshift({
         key: 'service_id',
         header: '服务',
-        width: 140,
-        render: (_value, relation) => <Tag>{relation.service_id}</Tag>,
+        width: 170,
+        render: (_value, relation) => (
+          <CopyableId value={relation.service_id} label="服务 ID" className="max-w-36" />
+        ),
       })
     return result
   }, [openEdit, urlServiceId])
@@ -246,12 +245,10 @@ export function List() {
       <Card
         header={{
           title: (
-            <>
-              关系管理{' '}
-              {urlServiceId ? (
-                <span className="text-sm font-normal text-muted-foreground">({urlServiceId})</span>
-              ) : null}
-            </>
+            <span className="inline-flex flex-wrap items-center gap-2">
+              <span>关系管理</span>
+              {urlServiceId ? <CopyableId value={urlServiceId} label="服务 ID" /> : null}
+            </span>
           ),
           description: '主体—关系—对象构成服务内的授权关系。',
           action: actions,

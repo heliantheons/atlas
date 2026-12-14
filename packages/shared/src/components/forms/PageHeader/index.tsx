@@ -5,12 +5,13 @@ import styles from './index.module.scss'
 
 interface PageHeaderProps {
   title: string
+  meta?: ReactNode
   backPath?: string
   onBack?: () => void | Promise<void>
   extra?: ReactNode
 }
 
-export function PageHeader({ title, backPath, onBack, extra }: PageHeaderProps) {
+export function PageHeader({ title, meta, backPath, onBack, extra }: PageHeaderProps) {
   const navigate = useNavigate()
 
   const handleBack = () => {
@@ -38,6 +39,7 @@ export function PageHeader({ title, backPath, onBack, extra }: PageHeaderProps) 
           </button>
         )}
         <div className={styles.title}>{title}</div>
+        {meta}
       </div>
       {extra && <div className={styles.extra}>{extra}</div>}
     </div>

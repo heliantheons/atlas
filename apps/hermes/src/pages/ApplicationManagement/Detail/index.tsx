@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useRequest } from 'ahooks'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Controller, useForm } from 'react-hook-form'
@@ -22,15 +22,12 @@ import {
 import { CSS } from '@dnd-kit/utilities'
 import {
   AppWindow,
-  Clock,
   Copy,
-  Globe,
   GripVertical,
   KeyRound,
   LoaderCircle,
   Pencil,
   Plus,
-  RefreshCw,
   Save,
   Trash2,
   X,
@@ -49,7 +46,8 @@ import {
   Tag,
   toast,
 } from '@heliannuuthus/ui'
-import { formatDateTime } from '@atlas/shared'
+import { formatDateTime, resolveBrandLogoUrl } from '@atlas/shared'
+import { CopyableId } from '@atlas/ui/copyable-id'
 import { FormField } from '@/components/forms/FormField'
 import { useAppNavigate, useDomainId } from '@/contexts/DomainContext'
 import { applicationApi, domainApi } from '@/services'
@@ -243,34 +241,6 @@ function DurationInput({
         options={DURATION_UNITS.map(item => ({ value: item.value, label: item.label }))}
       />
     </div>
-  )
-}
-
-function StatCard({ label, value, icon }: { label: string; value: string; icon: ReactNode }) {
-  return (
-    <Card className={styles.statCard}>
-      <div className={styles.statHeader}>
-        <span className={styles.statLabel}>{label}</span>
-        <span className={styles.statIcon}>{icon}</span>
-      </div>
-      <div className="flex items-center gap-2">
-        <code className={styles.statValue}>{value}</code>
-        {label === '应用标识' || label === '域标识' ? (
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            aria-label={`复制${label}`}
-            onClick={() => {
-              void navigator.clipboard.writeText(value)
-              toast.success(`${label}已复制`)
-            }}
-          >
-            <Copy />
-          </Button>
-        ) : null}
-      </div>
-    </Card>
   )
 }
 
@@ -599,15 +569,26 @@ export function Detail() {
       <header className={styles.pageHeader}>
         <div className={styles.pageTitle}>
           <span className="flex size-13 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-primary/10 text-primary">
-            {data.logo_url ? (
-              <img src={data.logo_url} alt="" className="size-full object-cover" />
-            ) : (
-              <AppWindow />
-            )}
+            {(() => {
+              const resolvedLogo = resolveBrandLogoUrl(data.logo_url, data.app_id)
+              return resolvedLogo ? (
+                <img src={resolvedLogo} alt="" className="size-full object-contain" />
+              ) : (
+                <AppWindow />
+              )
+            })()}
           </span>
           <div className={styles.pageTitleText}>
-            <h1>{data.name || data.app_id}</h1>
+            <div className={styles.pageTitleRow}>
+              <h1>{data.name || data.app_id}</h1>
+              <CopyableId value={data.app_id} label="应用 ID" size="md" />
+              <CopyableId value={data.domain_id} label="域 ID" prefix="域" />
+            </div>
             <p>{data.description || '管理应用配置、身份源与服务权限'}</p>
+            <div className={styles.pageMetaLine}>
+              <span>创建于 {formatDateTime(data.created_at)}</span>
+              <span>更新于 {formatDateTime(data.updated_at)}</span>
+            </div>
           </div>
         </div>
         <div className="flex gap-2 pt-2">
@@ -635,13 +616,6 @@ export function Detail() {
           ) : null}
         </div>
       </header>
-
-      <div className={styles.statsRow}>
-        <StatCard label="应用标识" value={data.app_id} icon={<KeyRound />} />
-        <StatCard label="域标识" value={data.domain_id} icon={<Globe />} />
-        <StatCard label="创建时间" value={formatDateTime(data.created_at)} icon={<Clock />} />
-        <StatCard label="更新时间" value={formatDateTime(data.updated_at)} icon={<RefreshCw />} />
-      </div>
 
       <Card className={styles.mainContent}>
         <Tabs
@@ -830,7 +804,7 @@ export function Detail() {
                 <ServicePermissionsView
                   appId={appId!}
                   appName={data.name}
-                  appLogoUrl={data.logo_url}
+                  appLogoUrl={resolveBrandLogoUrl(data.logo_url, data.app_id)}
                   data={serviceRelations ?? []}
                   loading={relationsLoading}
                   error={relationsError}

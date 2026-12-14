@@ -1,23 +1,13 @@
 import { useMemo } from 'react'
-import { Alert, Button, Skeleton, Tag } from '@heliannuuthus/ui'
-import {
-  AppWindow,
-  ArrowRight,
-  ScrollText,
-  Server,
-  Workflow,
-  Plus,
-  ShieldCheck,
-  Search,
-  ArrowLeftRight,
-  Users,
-} from 'lucide-react'
+import { Alert, Button, Empty, Skeleton } from '@heliannuuthus/ui'
+import { AppWindow, ArrowRight, Plus, Server, Settings, ShieldCheck, Users } from 'lucide-react'
 import { useRequest } from 'ahooks'
-import { formatRelativeTime, isExpiringSoon } from '@atlas/shared'
+import { formatDateTime, isExpiringSoon } from '@atlas/shared'
+import { CopyableId } from '@atlas/ui/copyable-id'
+import { getIdpTypeLabel } from '@/constants/idp'
 import { useAppNavigate, useDomainId } from '@/contexts/DomainContext'
 import { applicationApi, domainApi, groupApi, relationshipApi, serviceApi } from '@/services'
 import type { Application, Group, Relationship, Service } from '@/types'
-import { collectCursorPages, collectScopedCursorPages } from '@/utils/pagination'
 import styles from './index.module.scss'
 
 type ResourceKind = 'application' | 'service' | 'group' | 'relationship'
@@ -88,29 +78,43 @@ export function Dashboard() {
 
   const { data, loading, error, refresh } = useRequest(
     async () => {
-      const [domain, servicesData, applicationsData] = await Promise.all([
+      const [domain, idpConfigs, servicesPage, applicationsPage] = await Promise.all([
         domainApi.getDetail(domainId!),
-        collectCursorPages(token => serviceApi.getList(domainId!, undefined, { token, size: 100 })),
-        collectCursorPages(token =>
-          applicationApi.getList(domainId!, undefined, { token, size: 100 })
-        ),
+        domainApi.getIDPConfigs(domainId!).catch(() => []),
+        serviceApi.getList(domainId!, undefined, { size: 100 }),
+        applicationApi.getList(domainId!, undefined, { size: 100 }),
       ])
-      const serviceIds = servicesData.map(service => service.service_id)
-      const [groupsData, relationshipsData] = await Promise.all([
-        collectScopedCursorPages(serviceIds, (serviceId, token) =>
-          groupApi.getList({ service_id: serviceId }, { token, size: 100 })
+      const servicesData = servicesPage.items
+      const applicationsData = applicationsPage.items
+      const scopedServiceIds = servicesData.slice(0, 12).map(service => service.service_id)
+      const [groupPages, relationshipPages] = await Promise.all([
+        Promise.all(
+          scopedServiceIds.map(serviceId =>
+            groupApi.getList({ service_id: serviceId }, { size: 50 })
+          )
         ),
-        collectScopedCursorPages(serviceIds, (serviceId, token) =>
-          relationshipApi.getList({ service_id: serviceId }, { token, size: 100 })
+        Promise.all(
+          scopedServiceIds.map(serviceId =>
+            relationshipApi.getList({ service_id: serviceId }, { size: 50 })
+          )
         ),
       ])
 
       return {
         domain,
+        idpConfigs,
         services: servicesData,
         applications: applicationsData,
-        groups: groupsData,
-        relationships: relationshipsData,
+        groups: groupPages.flatMap(page => page.items),
+        relationships: relationshipPages.flatMap(page => page.items),
+        hasMoreServices: Boolean(servicesPage.next),
+        hasMoreApplications: Boolean(applicationsPage.next),
+        hasMoreGroups:
+          servicesData.length > scopedServiceIds.length ||
+          groupPages.some(page => Boolean(page.next)),
+        hasMoreRelationships:
+          servicesData.length > scopedServiceIds.length ||
+          relationshipPages.some(page => Boolean(page.next)),
       }
     },
     { ready: Boolean(domainId), refreshDeps: [domainId] }
@@ -121,18 +125,12 @@ export function Dashboard() {
     const applications = data?.applications ?? []
     const groups = data?.groups ?? []
     const relationships = data?.relationships ?? []
-    const servicesWithRelations = new Set(relationships.map(relation => relation.service_id))
-    const coverage = services.length
-      ? Math.round((servicesWithRelations.size / services.length) * 100)
-      : 0
 
     return {
       services,
       applications,
       groups,
       relationships,
-      coverage,
-      unconfiguredServices: Math.max(services.length - servicesWithRelations.size, 0),
       expiringRelations: relationships.filter(
         relation => relation.expires_at && isExpiringSoon(relation.expires_at)
       ).length,
@@ -143,333 +141,198 @@ export function Dashboard() {
   const metrics = [
     {
       label: '应用',
-      value: viewModel.applications.length,
-      note: '当前工作域',
-      icon: <AppWindow />,
+      value: `${viewModel.applications.length}${data?.hasMoreApplications ? '+' : ''}`,
+      note: '当前工作域的客户端',
       path: 'applications',
     },
     {
       label: '服务',
-      value: viewModel.services.length,
-      note: `${viewModel.unconfiguredServices} 个待配置关系`,
-      icon: <Server />,
+      value: `${viewModel.services.length}${data?.hasMoreServices ? '+' : ''}`,
+      note: '受保护的资源服务',
       path: 'services',
     },
     {
       label: '用户组',
-      value: viewModel.groups.length,
-      note: '已关联当前域服务',
-      icon: <Users />,
+      value: `${viewModel.groups.length}${data?.hasMoreGroups ? '+' : ''}`,
+      note: '服务内的用户组织',
       path: 'groups',
     },
     {
       label: '授权关系',
-      value: viewModel.relationships.length,
+      value: `${viewModel.relationships.length}${data?.hasMoreRelationships ? '+' : ''}`,
       note: `${viewModel.expiringRelations} 条临近到期`,
-      icon: <ShieldCheck />,
       path: 'relationships',
     },
   ]
 
   return (
-    <main className={styles.dashboard}>
-      <section className={styles.hero}>
-        <div className={styles.heroCopy}>
-          <div className={styles.eyebrow}>IDENTITY OPERATIONS / CURRENT DOMAIN</div>
-          {loading ? (
-            <div className="grid w-full max-w-xl gap-3">
-              <Skeleton className="h-10 w-72" />
-              <Skeleton className="h-4 w-4/5" />
-              <Skeleton className="h-4 w-2/5" />
-            </div>
-          ) : (
-            <>
-              <h1>{data?.domain.name || domainId}</h1>
-              <p>
-                {data?.domain.description || '在一个工作面上管理身份边界、服务资源与访问关系。'}
-              </p>
-              <div className={styles.domainMeta}>
-                <span className={styles.liveDot} />
-                <span>工作域</span>
-                <code>{domainId}</code>
-              </div>
-            </>
-          )}
+    <section className={styles.dashboard} aria-labelledby="domain-overview-title">
+      <header className={styles.pageHeader}>
+        <div>
+          <h1 id="domain-overview-title">域概览</h1>
+          <p>{data?.domain.name || domainId} · 应用、服务与访问权限</p>
         </div>
-        <div className={styles.heroActions}>
-          <Button variant="outline" onClick={() => navigate('/')}>
-            <ArrowLeftRight />
-            切换工作域
+        <div className={styles.headerActions}>
+          <Button variant="outline" onClick={() => navigate('settings')}>
+            <Settings aria-hidden="true" />
+            域与身份源
           </Button>
           <Button onClick={() => navigate('applications/create')}>
-            <Plus />
+            <Plus aria-hidden="true" />
             创建应用
           </Button>
         </div>
-      </section>
-
+      </header>
       {error ? (
         <Alert
-          variant="warning"
-          className={styles.dataAlert}
-          title="部分运营数据暂时不可用"
-          description="请确认 Hermes 服务连接后重试。"
+          variant="error"
+          title="运营数据暂不可用"
+          description="请检查服务连接后重试。"
           action={
-            <Button variant="outline" size="sm" onClick={refresh}>
+            <Button variant="outline" onClick={refresh}>
               重新加载
             </Button>
           }
         />
       ) : null}
-
-      <section className={styles.metrics} aria-label="资源统计">
+      <section className={styles.domainSummary} aria-label="当前工作域信息">
+        <div className={styles.domainMeta}>
+          <div className={styles.domainTitleRow}>
+            <h2>{data?.domain.name || domainId}</h2>
+            <CopyableId value={domainId!} label="域 ID" />
+          </div>
+          <p>{data?.domain.description || '暂未添加工作域描述。'}</p>
+        </div>
+        <div className={styles.domainIdps}>
+          <span className={styles.domainIdpLabel}>
+            已启用身份源（{loading ? '…' : (data?.idpConfigs.length ?? 0)}）
+          </span>
+          {loading ? (
+            <Skeleton className="h-7 w-48" />
+          ) : data?.idpConfigs.length ? (
+            <ul className={styles.domainIdpList}>
+              {data.idpConfigs.map(config => (
+                <li key={config.idp_type} title={`${config.idp_type} · ${config.t_app_id}`}>
+                  <span>{getIdpTypeLabel(config.idp_type)}</span>
+                  <code>{config.idp_type}</code>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <span className={styles.domainIdpEmpty}>
+              尚未配置身份源，前往「域与身份源」添加后应用才可选用。
+            </span>
+          )}
+        </div>
+      </section>
+      <div className={styles.metrics} aria-label="资源统计">
         {metrics.map(metric => (
-          <Button
+          <button
             key={metric.label}
-            variant="ghost"
-            className={styles.metricCard}
+            type="button"
+            className={styles.metric}
             onClick={() => navigate(metric.path)}
           >
-            <span className={styles.metricIcon}>{metric.icon}</span>
-            <span className={styles.metricBody}>
-              <span className={styles.metricLabel}>{metric.label}</span>
-              <strong>{loading ? '—' : metric.value}</strong>
-              <span className={styles.metricNote}>{metric.note}</span>
-            </span>
-            <ArrowRight className={styles.metricArrow} />
-          </Button>
+            <span>{metric.label}</span>
+            <strong>{loading || error ? '—' : metric.value}</strong>
+            <small>{metric.note}</small>
+            <ArrowRight aria-hidden="true" />
+          </button>
         ))}
-      </section>
-
-      <section className={styles.primaryGrid}>
-        <article className={styles.resourcePanel}>
-          <div className={styles.panelHeader}>
-            <div>
-              <span className={styles.panelIndex}>01</span>
-              <div>
-                <h2>资源脉络</h2>
-                <p>应用通过服务边界获得能力，授权关系连接身份与资源。</p>
-              </div>
-            </div>
-            <Button variant="link" onClick={() => navigate('relationships')}>
-              查看权限关系 <ArrowRight />
-            </Button>
-          </div>
-
-          <div className={styles.topology}>
-            <div className={styles.resourceColumn}>
-              <div className={styles.resourceColumnTitle}>
-                <AppWindow /> 应用目录
-                <span>{viewModel.applications.length}</span>
-              </div>
-              <div className={styles.resourceList}>
-                {loading ? (
-                  <div className="grid gap-2">
-                    {Array.from({ length: 4 }, (_, index) => (
-                      <Skeleton key={index} className="h-12 w-full" />
-                    ))}
-                  </div>
-                ) : viewModel.applications.length ? (
-                  viewModel.applications.slice(0, 4).map(application => (
-                    <Button
-                      key={application.app_id}
-                      variant="ghost"
-                      className={styles.resourceItem}
-                      onClick={() => navigate(`applications/${application.app_id}`)}
-                    >
-                      <span className={styles.resourceGlyph}>A</span>
-                      <span>
-                        <strong>{application.name || application.app_id}</strong>
-                        <code>{application.app_id}</code>
-                      </span>
-                    </Button>
-                  ))
-                ) : (
-                  <div className={styles.emptyResource}>尚未登记应用</div>
-                )}
-              </div>
-            </div>
-
-            <div className={styles.flowRail} aria-hidden="true">
-              <span />
-              <div>
-                <Workflow />
-                <small>
-                  ACCESS
-                  <br />
-                  PLANE
-                </small>
-              </div>
-              <span />
-            </div>
-
-            <div className={styles.resourceColumn}>
-              <div className={styles.resourceColumnTitle}>
-                <Server /> 服务边界
-                <span>{viewModel.services.length}</span>
-              </div>
-              <div className={styles.resourceList}>
-                {loading ? (
-                  <div className="grid gap-2">
-                    {Array.from({ length: 4 }, (_, index) => (
-                      <Skeleton key={index} className="h-12 w-full" />
-                    ))}
-                  </div>
-                ) : viewModel.services.length ? (
-                  viewModel.services.slice(0, 4).map(service => (
-                    <Button
-                      key={service.service_id}
-                      variant="ghost"
-                      className={styles.resourceItem}
-                      onClick={() => navigate(`services/${service.service_id}`)}
-                    >
-                      <span className={`${styles.resourceGlyph} ${styles.serviceGlyph}`}>S</span>
-                      <span>
-                        <strong>{service.name || service.service_id}</strong>
-                        <code>{service.service_id}</code>
-                      </span>
-                    </Button>
-                  ))
-                ) : (
-                  <div className={styles.emptyResource}>尚未登记服务</div>
-                )}
-              </div>
-            </div>
-          </div>
-        </article>
-
-        <aside className={styles.governancePanel}>
-          <div className={styles.panelHeaderCompact}>
-            <span className={styles.panelIndex}>02</span>
-            <div>
-              <h2>治理脉搏</h2>
-              <p>服务级权限关系覆盖情况</p>
-            </div>
-          </div>
-          <div className={styles.coverageGauge}>
-            <div
-              className={styles.coverageRing}
-              style={
-                { '--coverage': `${loading ? 0 : viewModel.coverage}%` } as React.CSSProperties
-              }
-            >
-              <span className={styles.gaugeValue}>
-                <strong>{loading ? '—' : `${viewModel.coverage}%`}</strong>
-                <small>关系覆盖</small>
-              </span>
-            </div>
-          </div>
-          <div className={styles.governanceRows}>
-            <div>
-              <span>待配置服务</span>
-              <strong>{loading ? '—' : viewModel.unconfiguredServices}</strong>
-            </div>
-            <div>
-              <span>临近到期关系</span>
-              <strong className={viewModel.expiringRelations ? styles.warning : undefined}>
-                {loading ? '—' : viewModel.expiringRelations}
-              </strong>
-            </div>
-          </div>
-          <Button className="w-full" onClick={() => navigate('audit')}>
-            <ScrollText />
-            打开审计信息
-          </Button>
-        </aside>
-      </section>
-
-      <section className={styles.secondaryGrid}>
-        <article className={styles.launchPanel}>
-          <div className={styles.panelHeaderCompact}>
-            <span className={styles.panelIndex}>03</span>
-            <div>
-              <h2>常用工作流</h2>
-              <p>从对象开始，而不是从菜单开始。</p>
-            </div>
-          </div>
-          <div className={styles.launchGrid}>
-            {[
-              {
-                label: '管理应用',
-                desc: '回调、身份源与令牌策略',
-                icon: <AppWindow />,
-                path: 'applications',
-              },
-              {
-                label: '管理服务',
-                desc: '资源边界与访问时效',
-                icon: <Server />,
-                path: 'services',
-              },
-              {
-                label: '查询用户',
-                desc: '身份、凭证与用户组',
-                icon: <Search />,
-                path: 'users',
-              },
-              {
-                label: '审计变更',
-                desc: '资源与授权变更轨迹',
-                icon: <ScrollText />,
-                path: 'audit',
-              },
-            ].map(item => (
-              <Button
-                key={item.path}
-                variant="ghost"
-                className={styles.launchItem}
-                onClick={() => navigate(item.path)}
-              >
-                <span>{item.icon}</span>
-                <span>
-                  <strong>{item.label}</strong>
-                  <small>{item.desc}</small>
-                </span>
-                <ArrowRight />
+      </div>
+      <div className={styles.resourceGrid}>
+        {[
+          {
+            title: '应用',
+            path: 'applications',
+            rows: viewModel.applications.map(app => ({ id: app.app_id, name: app.name })),
+          },
+          {
+            title: '服务',
+            path: 'services',
+            rows: viewModel.services.map(service => ({
+              id: service.service_id,
+              name: service.name,
+            })),
+          },
+        ].map(group => (
+          <section key={group.path} className={styles.panel} aria-label={group.title}>
+            <header className={styles.panelHeader}>
+              <h2>{group.title}</h2>
+              <Button variant="ghost" size="sm" onClick={() => navigate(group.path)}>
+                查看全部 <ArrowRight />
               </Button>
-            ))}
-          </div>
-        </article>
-
-        <article className={styles.activityPanel}>
-          <div className={styles.panelHeaderCompact}>
-            <span className={styles.panelIndex}>04</span>
-            <div>
-              <h2>最近变更</h2>
-              <p>基于资源更新时间汇总，不替代审计日志。</p>
-            </div>
-          </div>
-          <div className={styles.activityList}>
+            </header>
             {loading ? (
-              <div className="grid gap-2">
-                {Array.from({ length: 5 }, (_, index) => (
-                  <Skeleton key={index} className="h-11 w-full" />
+              <div className={styles.loading}>
+                <Skeleton className="h-12 w-full" />
+                <Skeleton className="h-12 w-full" />
+              </div>
+            ) : error ? (
+              <p className={styles.empty}>数据暂不可用</p>
+            ) : group.rows.length ? (
+              <div className={styles.resourceRows}>
+                {group.rows.slice(0, 5).map(row => (
+                  <div key={row.id} className={styles.resourceRow}>
+                    <span className={styles.resourceIcon}>
+                      {group.path === 'applications' ? <AppWindow /> : <Server />}
+                    </span>
+                    <div className={styles.resourceIdentity}>
+                      <button
+                        type="button"
+                        className={styles.resourceName}
+                        onClick={() => navigate(`${group.path}/${encodeURIComponent(row.id)}`)}
+                      >
+                        {row.name || row.id}
+                      </button>
+                      <CopyableId
+                        value={row.id}
+                        label={group.path === 'applications' ? '应用 ID' : '服务 ID'}
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      className={styles.resourceArrow}
+                      aria-label={`进入 ${row.name || row.id}`}
+                      onClick={() => navigate(`${group.path}/${encodeURIComponent(row.id)}`)}
+                    >
+                      <ArrowRight aria-hidden="true" />
+                    </button>
+                  </div>
                 ))}
               </div>
-            ) : viewModel.activities.length ? (
-              viewModel.activities.map(activity => (
-                <div key={activity.id} className={styles.activityItem}>
-                  <span className={styles.activityIcon}>{activityIcons[activity.kind]}</span>
-                  <div>
-                    <span>
-                      <Tag type="info">{activityLabels[activity.kind]}</Tag>
-                      <strong>{activity.name}</strong>
-                    </span>
-                    <small>{formatRelativeTime(activity.time)}</small>
-                  </div>
-                </div>
-              ))
             ) : (
-              <div className={styles.emptyActivity}>当前工作域还没有可展示的资源变更。</div>
+              <p className={styles.empty}>还没有{group.title}</p>
             )}
+          </section>
+        ))}
+      </div>
+      <section className={styles.panel} aria-labelledby="activity-title">
+        <header className={styles.panelHeader}>
+          <h2 id="activity-title">最近更新</h2>
+          <span>按资源更新时间汇总</span>
+        </header>
+        {loading ? (
+          <div className={styles.loading}>
+            <Skeleton className="h-12 w-full" />
           </div>
-        </article>
+        ) : error ? (
+          <p className={styles.empty}>数据暂不可用</p>
+        ) : viewModel.activities.length ? (
+          <div className={styles.activities}>
+            {viewModel.activities.map(activity => (
+              <div key={activity.id} className={styles.activity}>
+                <span className={styles.resourceIcon}>{activityIcons[activity.kind]}</span>
+                <span className={styles.activityName}>{activity.name}</span>
+                <span className={styles.activityKind}>{activityLabels[activity.kind]}</span>
+                <time dateTime={activity.time}>{formatDateTime(activity.time)}</time>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <Empty title="暂无资源更新" description="创建或更新资源后会显示在这里。" />
+        )}
       </section>
-
-      <footer className={styles.footerNote}>
-        <span>HERMES / IDENTITY &amp; ACCESS CONTROL PLANE</span>
-        <span>域隔离 · 服务边界 · 关系授权</span>
-      </footer>
-    </main>
+    </section>
   )
 }

@@ -1,6 +1,8 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { CalendarDays, Eye, Trash2 } from 'lucide-react'
-import { formatDateTime } from '@atlas/shared'
+import { formatDateTime, resolveBrandLogoUrl } from '@atlas/shared'
+import { BrandLogo } from '@atlas/ui/brand-logo'
+import { CopyableId } from '@atlas/ui/copyable-id'
 import { Button, Card } from '@heliannuuthus/ui'
 import styles from './index.module.scss'
 
@@ -28,16 +30,18 @@ export function ResourceList({ items, resourceLabel, onView, onDelete }: Resourc
           <Card variant="outline" className={styles.item}>
             <div className={styles.identity}>
               <span className={styles.logo} aria-hidden="true">
-                {item.logoUrl ? <img src={item.logoUrl} alt="" /> : item.fallbackIcon}
+                <BrandLogo
+                  brandId={item.id}
+                  src={resolveBrandLogoUrl(item.logoUrl, item.id)}
+                  fallback={item.fallbackIcon}
+                />
               </span>
               <div className={styles.summary}>
                 <div className={styles.titleLine}>
                   <button type="button" className={styles.name} onClick={() => onView(item)}>
                     {item.name}
                   </button>
-                  <code className={styles.id} translate="no" title={item.id}>
-                    {item.id}
-                  </code>
+                  <CopyableId value={item.id} label={`${resourceLabel} ID`} />
                 </div>
                 <p className={styles.description}>
                   {item.description || `尚未添加${resourceLabel}描述。`}

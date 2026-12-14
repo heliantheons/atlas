@@ -33,7 +33,7 @@ export function Create() {
       name: '',
       description: '',
       logo_url: '',
-      access_token_expires_in: 7200,
+      access_token_expires_in: 300,
     },
   })
   const { run: submit, loading } = useRequest(

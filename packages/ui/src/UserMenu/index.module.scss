@@ -1,0 +1,147 @@
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.avatarFallback {
+  color: var(--primary-foreground);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.iconBtn,
+.copyButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: calc(var(--radius) * 2.6);
+  background: transparent;
+  color: var(--atlas-muted);
+  text-decoration: none;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--muted);
+    color: var(--foreground);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  svg {
+    width: 16px;
+    height: 16px;
+  }
+}
+
+.userTrigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  max-width: 240px;
+  padding: 4px 10px 4px 6px;
+  border: 0;
+  border-radius: calc(var(--radius) * 1.8);
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+  transition: background-color 140ms ease;
+
+  &:hover {
+    background: var(--muted);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+
+.compact {
+  justify-content: center;
+  width: 40px;
+  padding: 4px;
+}
+
+.userTriggerText,
+.userSummaryText {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.userTriggerName,
+.userSummaryText strong {
+  overflow: hidden;
+  color: var(--foreground);
+  font-size: 13px;
+  font-weight: 550;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.userTriggerOpenid,
+.userId {
+  overflow: hidden;
+  color: var(--atlas-muted);
+  font-family: var(--atlas-mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chevron {
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+  color: var(--atlas-muted);
+}
+
+.menuPopup {
+  width: 260px;
+}
+
+.userSummary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 0;
+}
+
+.userSummaryText {
+  flex: 1;
+}
+
+.copyButton {
+  flex: 0 0 auto;
+}
+
+@media (max-width: 640px) {
+  .userTrigger {
+    justify-content: center;
+    width: 40px;
+    padding: 4px;
+  }
+
+  .userTriggerText,
+  .chevron {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .userTrigger {
+    transition: none;
+  }
+}

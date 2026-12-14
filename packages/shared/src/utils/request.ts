@@ -1,5 +1,5 @@
 import { toast } from 'sonner'
-import type { AxiosResponse, AxiosError, InternalAxiosRequestConfig } from 'axios'
+import type { AxiosInstance, AxiosResponse, AxiosError, InternalAxiosRequestConfig } from 'axios'
 import axios from 'axios'
 import { getServiceUrl, apiEndpoints, type ServiceName } from '../config/env'
 import { getAuth } from '../config/auth'
@@ -10,6 +10,11 @@ const serviceAudienceMap: Record<string, string> = {
   chaos: 'chaos',
 }
 
+interface RetryableRequestConfig extends InternalAxiosRequestConfig {
+  _retried?: boolean
+  _audience?: string
+}
+
 export interface ApiResponse<T = unknown> {
   code?: number
   message?: string
@@ -17,7 +22,27 @@ export interface ApiResponse<T = unknown> {
   [key: string]: unknown
 }
 
-async function injectToken(config: InternalAxiosRequestConfig, audience?: string) {
+const refreshPromises = new Map<string, Promise<string | null>>()
+
+function refreshAccessTokenOnce(audience?: string): Promise<string | null> {
+  const key = audience ?? '__default__'
+  const existing = refreshPromises.get(key)
+  if (existing) return existing
+
+  const promise = getAuth()
+    .refreshToken(undefined, audience)
+    .then(res => res.access_token || null)
+    .catch(() => null)
+    .finally(() => {
+      refreshPromises.delete(key)
+    })
+
+  refreshPromises.set(key, promise)
+  return promise
+}
+
+async function injectToken(config: RetryableRequestConfig, audience?: string) {
+  config._audience = audience
   const auth = getAuth()
   const token = await auth.getAccessToken(audience)
   if (token) {
@@ -48,53 +73,67 @@ function responseSuccessHandler(response: AxiosResponse<ApiResponse>): any {
 }
 
 function resolveAudienceFromError(error: AxiosError): string | undefined {
-  const url = error.config?.baseURL || error.config?.url || ''
+  const config = error.config as RetryableRequestConfig | undefined
+  if (config?._audience) return config._audience
+  const url = config?.baseURL || config?.url || ''
   for (const [service, audience] of Object.entries(serviceAudienceMap)) {
     if (url.includes(service)) return audience
   }
   return undefined
 }
 
-function responseErrorHandler(error: AxiosError<ApiResponse>) {
-  if (error.response) {
-    const { status, data } = error.response
-    let errorMsg = '请求失败'
+function createResponseErrorHandler(instance: AxiosInstance, defaultAudience?: string) {
+  return async function responseErrorHandler(error: AxiosError<ApiResponse>) {
+    if (error.response) {
+      const { status, data } = error.response
+      const originalConfig = error.config as RetryableRequestConfig | undefined
 
-    switch (status) {
-      case 401: {
-        errorMsg = '未授权，请重新登录'
-        const audience = resolveAudienceFromError(error)
-        getAuth()
-          .refreshToken(undefined, audience)
-          .catch(() => {
-            getAuth().logout()
-          })
-        break
+      if (status === 401 && originalConfig && !originalConfig._retried) {
+        originalConfig._retried = true
+        const audience = defaultAudience ?? resolveAudienceFromError(error)
+        const nextToken = await refreshAccessTokenOnce(audience)
+        if (nextToken) {
+          originalConfig.headers.Authorization = `Bearer ${nextToken}`
+          return instance.request(originalConfig)
+        }
+        await getAuth().logout()
+        toast.error('登录已过期，请重新登录')
+        return Promise.reject(new Error('登录已过期，请重新登录'))
       }
-      case 403:
-        errorMsg = '拒绝访问'
-        break
-      case 404:
-        errorMsg = '请求地址不存在'
-        break
-      case 500:
-        errorMsg = '服务器内部错误'
-        break
-      default:
-        errorMsg = data?.message || `请求失败 (${status})`
+
+      let errorMsg = '请求失败'
+
+      switch (status) {
+        case 401:
+          // 已在上面刷新过一次 token 仍返回 401，说明是服务端验签或权限拒绝而非会话过期；
+          // 不再调用 logout()，避免触发 AuthGuard 静默重登导致 /api/token 死循环。
+          errorMsg = data?.message || '令牌校验未通过，请稍后重试'
+          break
+        case 403:
+          errorMsg = '拒绝访问'
+          break
+        case 404:
+          errorMsg = '请求地址不存在'
+          break
+        case 500:
+          errorMsg = '服务器内部错误'
+          break
+        default:
+          errorMsg = data?.message || `请求失败 (${status})`
+      }
+
+      toast.error(errorMsg)
+      return Promise.reject(new Error(errorMsg))
     }
 
-    toast.error(errorMsg)
-    return Promise.reject(new Error(errorMsg))
-  }
+    if (error.request) {
+      toast.error('网络错误，请检查网络连接')
+      return Promise.reject(new Error('网络错误'))
+    }
 
-  if (error.request) {
-    toast.error('网络错误，请检查网络连接')
-    return Promise.reject(new Error('网络错误'))
+    toast.error('请求失败，请稍后重试')
+    return Promise.reject(error)
   }
-
-  toast.error('请求失败，请稍后重试')
-  return Promise.reject(error)
 }
 
 export interface ServiceRequest {
@@ -127,11 +166,14 @@ export function createServiceRequest(service: ServiceName): ServiceRequest {
   })
 
   instance.interceptors.request.use(
-    config => injectToken(config, audience),
+    config => injectToken(config as RetryableRequestConfig, audience),
     error => Promise.reject(error)
   )
 
-  instance.interceptors.response.use(responseSuccessHandler, responseErrorHandler)
+  instance.interceptors.response.use(
+    responseSuccessHandler,
+    createResponseErrorHandler(instance, audience)
+  )
 
   return instance as unknown as ServiceRequest
 }
@@ -148,23 +190,26 @@ const request = axios.create({
 
 request.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
-    if (config.url) {
-      const originalPath = config.url.startsWith('/') ? config.url.slice(1) : config.url
+    const retryableConfig = config as RetryableRequestConfig
+    if (retryableConfig.url && !retryableConfig._retried) {
+      const originalPath = retryableConfig.url.startsWith('/')
+        ? retryableConfig.url.slice(1)
+        : retryableConfig.url
       const service = originalPath.split('/')[0] as string
       const audience = serviceAudienceMap[service]
 
-      const { baseUrl, servicePath } = getServiceUrl(config.url)
-      config.baseURL = baseUrl
-      config.url = servicePath
+      const { baseUrl, servicePath } = getServiceUrl(retryableConfig.url)
+      retryableConfig.baseURL = baseUrl
+      retryableConfig.url = servicePath
 
-      return injectToken(config, audience)
+      return injectToken(retryableConfig, audience)
     }
-    return injectToken(config)
+    return injectToken(retryableConfig, retryableConfig._audience)
   },
   error => Promise.reject(error)
 )
 
-request.interceptors.response.use(responseSuccessHandler, responseErrorHandler)
+request.interceptors.response.use(responseSuccessHandler, createResponseErrorHandler(request))
 
 export async function get<T = unknown>(url: string, params?: Record<string, unknown>): Promise<T> {
   return request.get(url, { params })

@@ -1,122 +1,102 @@
-import { useNavigate, useLocation } from 'react-router-dom'
-import {
-  BookOutlined,
-  HeartOutlined,
-  HistoryOutlined,
-  TagsOutlined,
-  FireOutlined,
-  StarOutlined,
-  HomeOutlined,
-  AppstoreOutlined,
-  SettingOutlined,
-} from '@ant-design/icons'
-import { Breadcrumb } from '@atlas/ui/breadcrumb'
+import { useState, type ReactNode } from 'react'
+import { Link, NavLink, Outlet } from 'react-router-dom'
+import { Button, Drawer, cn } from '@heliannuuthus/ui'
+import { BookOpen, Flame, FolderTree, Gauge, Heart, History, Home, Menu, Tags } from 'lucide-react'
 import { PRODUCT_BRAND_COLORS } from '@atlas/ui/brand-colors'
-import { Header } from '@atlas/ui/header'
-import { MainLayout } from '@atlas/ui/main-layout'
-import { SearchTrigger } from '@atlas/ui/search-trigger'
-import { Sidebar, type SidebarMenuItem } from '@atlas/ui/sidebar'
+import { BrandLogo } from '@atlas/ui/brand-logo'
 import { UserMenu } from '@atlas/ui/user-menu'
+import styles from './index.module.scss'
 
-const BRAND_COLOR = PRODUCT_BRAND_COLORS.zwei
+interface ZweiNavItem {
+  label: string
+  path: string
+  icon: ReactNode
+  section?: string
+  end?: boolean
+}
 
-const zweiMenus: SidebarMenuItem[] = [
-  { key: 'dashboard', label: '概览', icon: <AppstoreOutlined />, path: '/' },
-  {
-    key: 'recipes',
-    label: '菜谱管理',
-    icon: <BookOutlined />,
-    path: '/recipes',
-    section: '内容管理',
-    children: [
-      { key: 'recipes-list', label: '菜谱列表', icon: <BookOutlined />, path: '/recipes' },
-      {
-        key: 'recipes-categories',
-        label: '分类管理',
-        icon: <TagsOutlined />,
-        path: '/recipes/categories',
-      },
-    ],
-  },
-  { key: 'favorites', label: '收藏管理', icon: <HeartOutlined />, path: '/favorites' },
-  { key: 'history', label: '浏览历史', icon: <HistoryOutlined />, path: '/history' },
-  {
-    key: 'tags',
-    label: '标签管理',
-    icon: <TagsOutlined />,
-    path: '/tags',
-    section: '配置',
-    children: [
-      { key: 'tags-cuisine', label: '菜系标签', icon: <TagsOutlined />, path: '/tags/cuisine' },
-      { key: 'tags-flavor', label: '口味标签', icon: <TagsOutlined />, path: '/tags/flavor' },
-      { key: 'tags-scene', label: '场景标签', icon: <TagsOutlined />, path: '/tags/scene' },
-      { key: 'tags-taboo', label: '禁忌选项', icon: <TagsOutlined />, path: '/tags/taboo' },
-    ],
-  },
-  { key: 'recommend', label: '推荐系统', icon: <FireOutlined />, path: '/recommend' },
-  {
-    key: 'home',
-    label: '首页内容',
-    icon: <HomeOutlined />,
-    path: '/home',
-    children: [
-      { key: 'home-banners', label: '轮播图', icon: <StarOutlined />, path: '/home/banners' },
-      { key: 'home-recommend', label: '推荐菜谱', icon: <StarOutlined />, path: '/home/recommend' },
-      { key: 'home-hot', label: '热门菜谱', icon: <StarOutlined />, path: '/home/hot' },
-    ],
-  },
-  { key: 'settings', label: '设置', icon: <SettingOutlined />, path: '/settings', bottom: true },
+const navItems: ZweiNavItem[] = [
+  { label: '业务概览', path: '/', icon: <Gauge />, section: '总览', end: true },
+  { label: '菜谱列表', path: '/recipes', icon: <BookOpen />, section: '内容管理', end: true },
+  { label: '分类管理', path: '/recipes/categories', icon: <FolderTree />, end: true },
+  { label: '收藏管理', path: '/favorites', icon: <Heart />, end: true },
+  { label: '浏览历史', path: '/history', icon: <History />, end: true },
+  { label: '标签管理', path: '/tags', icon: <Tags />, section: '配置与分发' },
+  { label: '推荐系统', path: '/recommend', icon: <Flame />, end: true },
+  { label: '首页内容', path: '/home', icon: <Home /> },
 ]
 
-const zweiLogo = {
-  text: 'Zwei',
-}
-
-const breadcrumbConfig = {
-  appName: 'Zwei',
-  defaultPath: '/',
-  routeNameMap: {
-    recipes: '菜谱管理',
-    categories: '分类管理',
-    favorites: '收藏管理',
-    history: '浏览历史',
-    tags: '标签管理',
-    recommend: '推荐系统',
-    home: '首页内容',
-    banners: '轮播图',
-    hot: '热门菜谱',
-    cuisine: '菜系标签',
-    flavor: '口味标签',
-    scene: '场景标签',
-    taboo: '禁忌选项',
-    settings: '设置',
-  },
-}
-
 export function ZweiLayout() {
-  const navigate = useNavigate()
-  const location = useLocation()
+  const [mobileOpen, setMobileOpen] = useState(false)
+
+  const sidebarContent = (
+    <>
+      <div className={styles.sidebarHead}>
+        <Link to="/" className={styles.brand} onClick={() => setMobileOpen(false)}>
+          <span className={styles.brandLogo}>
+            <BrandLogo brandId="zwei" />
+          </span>
+          <span className={styles.brandCopy}>
+            <strong>Zwei</strong>
+            <small>内容与推荐</small>
+          </span>
+        </Link>
+      </div>
+      <nav className={styles.navigation} aria-label="Zwei 导航">
+        {navItems.map(item => (
+          <div key={item.path} className={styles.navGroup}>
+            {item.section ? <div className={styles.navSection}>{item.section}</div> : null}
+            <NavLink
+              to={item.path}
+              end={item.end}
+              onClick={() => setMobileOpen(false)}
+              className={({ isActive }) => cn(styles.navItem, isActive && styles.navItemActive)}
+            >
+              <span className={styles.navIcon}>{item.icon}</span>
+              <span className={styles.navLabel}>{item.label}</span>
+            </NavLink>
+          </div>
+        ))}
+      </nav>
+    </>
+  )
 
   return (
-    <MainLayout
-      renderSidebar={collapsed => (
-        <Sidebar
-          collapsed={collapsed}
-          menus={zweiMenus}
-          logo={zweiLogo}
-          brandColor={BRAND_COLOR}
-          onLogoClick={() => navigate('/')}
-          selectedKeys={[location.pathname]}
-          onMenuClick={key => navigate(key)}
-        />
-      )}
-      header={
-        <Header
-          left={<Breadcrumb config={breadcrumbConfig} />}
-          center={<SearchTrigger />}
-          right={<UserMenu brandColor={BRAND_COLOR} />}
-        />
-      }
-    />
+    <div className={styles.shell}>
+      <a className={styles.skipLink} href="#zwei-main">
+        跳到主要内容
+      </a>
+      <aside className={styles.sidebar}>{sidebarContent}</aside>
+      <header className={styles.header}>
+        <div className={styles.headerInner}>
+          <Button
+            className={styles.mobileTrigger}
+            variant="ghost"
+            size="icon"
+            aria-label="打开导航"
+            onClick={() => setMobileOpen(true)}
+          >
+            <Menu aria-hidden="true" />
+          </Button>
+          <div className={styles.headerEnd}>
+            <UserMenu brandColor={PRODUCT_BRAND_COLORS.zwei} />
+          </div>
+        </div>
+      </header>
+      <Drawer
+        open={mobileOpen}
+        onOpenChange={setMobileOpen}
+        side="left"
+        behavior="panel"
+        title="Zwei"
+        description="内容与推荐"
+        classes={{ content: styles.mobileDrawer }}
+      >
+        {mobileOpen ? <div className={styles.mobileNavigation}>{sidebarContent}</div> : null}
+      </Drawer>
+      <main id="zwei-main" className={styles.main} tabIndex={-1}>
+        <Outlet />
+      </main>
+    </div>
   )
 }

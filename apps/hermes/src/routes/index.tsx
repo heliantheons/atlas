@@ -1,7 +1,7 @@
 import { lazy, Suspense, type ReactNode } from 'react'
 import { Routes, Route } from 'react-router-dom'
 import { Spinner } from '@heliannuuthus/ui'
-import { HermesLayout } from '@/layouts'
+import { HermesEntryLayout, HermesLayout } from '@/layouts'
 import { AuthCallback } from '@/pages/auth/Callback'
 import { DomainPicker } from '@/pages/DomainPicker'
 import { Dashboard } from '@/pages/Dashboard'
@@ -48,7 +48,9 @@ export function AppRoutes() {
   return (
     <Routes>
       <Route path="/auth/callback" element={<AuthCallback />} />
-      <Route path="/" element={<DomainPicker />} />
+      <Route path="/" element={<HermesEntryLayout />}>
+        <Route index element={<DomainPicker />} />
+      </Route>
       <Route path="/d/:domainId" element={<HermesLayout />}>
         <Route index element={<Dashboard />} />
         <Route

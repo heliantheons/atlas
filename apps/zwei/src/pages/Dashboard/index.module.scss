@@ -1,56 +1,206 @@
 .container {
-  padding: 0;
+  display: flex;
+  max-width: 1240px;
+  flex-direction: column;
+  gap: 24px;
+  margin: 0 auto;
 }
 
-.statsRow {
-  margin-bottom: 24px;
+.pageHeader {
+  h1 {
+    margin: 0 0 8px;
+    color: var(--atlas-ink);
+    font-size: 26px;
+    font-weight: 600;
+    letter-spacing: -0.035em;
+  }
+
+  p {
+    margin: 0;
+    color: var(--atlas-muted);
+    font-size: 13px;
+  }
 }
 
-.cardsRow {
-  margin-top: 24px;
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
 }
 
-.moduleCard {
-  height: 100%;
+.metric {
+  position: relative;
+  display: grid;
+  gap: 12px;
+  padding: 20px;
+  border: 1px solid var(--atlas-border);
+  border-radius: calc(var(--radius) * 2.6);
+  background: var(--atlas-surface);
+  color: var(--atlas-ink);
+  text-decoration: none;
+  transition: border-color 150ms ease;
+
+  &:hover {
+    border-color: color-mix(in srgb, var(--atlas-primary) 30%, var(--atlas-border));
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 3px;
+  }
+
+  span {
+    color: var(--secondary-foreground);
+    font-size: 12px;
+  }
+
+  strong {
+    font-size: 28px;
+    font-weight: 550;
+    letter-spacing: -0.035em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  small {
+    color: var(--atlas-muted);
+    font-size: 11px;
+  }
+
+  svg {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    width: 14px;
+    height: 14px;
+    color: var(--atlas-muted);
+  }
+}
+
+.panel {
+  overflow: hidden;
+  border: 1px solid var(--atlas-border);
+  border-radius: calc(var(--radius) * 2.6);
+  background: var(--atlas-surface);
+}
+
+.panelHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 60px;
+  padding: 12px 24px;
+  border-bottom: 1px solid var(--atlas-border);
+
+  h2 {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 550;
+  }
+
+  > span {
+    color: var(--atlas-muted);
+    font-size: 11px;
+  }
 }
 
 .moduleList {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .moduleItem {
   display: flex;
   align-items: center;
-  gap: 16px;
-  padding: 12px;
-  border-radius: 8px;
-  transition: background-color 0.2s ease;
+  gap: 14px;
+  min-height: 76px;
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--atlas-border);
+  color: var(--atlas-ink);
+  text-decoration: none;
+  transition: background-color 140ms ease;
+
+  &:nth-child(odd) {
+    border-right: 1px solid var(--atlas-border);
+  }
+
+  &:nth-last-child(-n + 2) {
+    border-bottom: 0;
+  }
 
   &:hover {
-    background-color: #fafafa;
+    background: var(--atlas-canvas);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: -2px;
   }
 }
 
 .moduleIcon {
-  font-size: 24px;
-  color: #b83f37;
-  flex-shrink: 0;
+  display: grid;
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border-radius: var(--radius);
+  background: var(--muted);
+  color: var(--atlas-primary);
+
+  svg {
+    width: 18px;
+    height: 18px;
+  }
 }
 
 .moduleInfo {
+  display: grid;
   flex: 1;
+  min-width: 0;
+  gap: 4px;
+
+  strong {
+    font-size: 13px;
+    font-weight: 550;
+  }
+
+  small {
+    color: var(--atlas-muted);
+    font-size: 11px;
+  }
 }
 
-.moduleName {
-  font-size: 16px;
-  font-weight: 600;
-  color: #171717;
-  margin-bottom: 4px;
+.moduleArrow {
+  width: 14px;
+  height: 14px;
+  color: var(--atlas-muted);
 }
 
-.moduleDesc {
-  font-size: 14px;
-  color: #a3a3a3;
+@media (max-width: 1050px) {
+  .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 680px) {
+  .moduleList {
+    grid-template-columns: 1fr;
+  }
+
+  .moduleItem {
+    border-right: 0;
+    border-bottom: 1px solid var(--atlas-border);
+
+    &:last-child {
+      border-bottom: 0;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .metric,
+  .moduleItem {
+    transition: none;
+  }
 }

@@ -23,11 +23,12 @@ export default defineConfig({
     port: 16000,
     host: '0.0.0.0',
     open: false,
-    allowedHosts: ['hermes.heliannuuthus.com', 'localhost', '.heliannuuthus.com'],
-    hmr: {
-      protocol: 'wss',
-      host: 'hermes.heliannuuthus.com',
-      clientPort: 443,
+    allowedHosts: ['hermes.heliannuuthus.com', 'localhost', '127.0.0.1', '.heliannuuthus.com'],
+    proxy: {
+      '/api': {
+        target: process.env.ATLAS_HERMES_PROXY_TARGET || 'https://hermes.heliannuuthus.com',
+        changeOrigin: true,
+      },
     },
   },
 })

@@ -4,13 +4,20 @@
 
 .header {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
+  gap: 12px;
   margin-bottom: 16px;
 
   h2 {
     margin: 0;
     font-size: 20px;
     font-weight: 600;
+    color: var(--foreground);
   }
+}
+
+.searchInput {
+  width: 280px;
 }

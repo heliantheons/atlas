@@ -58,7 +58,7 @@ export function Create() {
       allowed_origins: '',
       allowed_logout_uris: '',
       need_key: false,
-      id_token_expires_in: 3600,
+      id_token_expires_in: 86400,
       refresh_token_expires_in: 604_800,
       refresh_token_absolute_expires_in: 0,
     },

@@ -1,0 +1,127 @@
+.trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 38px;
+  padding: 6px 10px 6px 8px;
+  border: 0;
+  border-radius: calc(var(--radius) * 1.8);
+  background: transparent;
+  color: var(--atlas-ink);
+  cursor: pointer;
+  text-align: left;
+
+  &:hover {
+    background: var(--muted);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: -2px;
+  }
+
+  strong {
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: -0.025em;
+    line-height: 1;
+  }
+
+  small {
+    color: var(--secondary-foreground);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1;
+  }
+}
+
+.triggerLogo {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+
+  img,
+  svg {
+    width: 24px;
+    height: 24px;
+    object-fit: contain;
+  }
+}
+
+.compactLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 1 auto;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.triggerChevron {
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+  color: var(--atlas-muted);
+}
+
+.divider {
+  color: var(--atlas-border);
+  font-size: 14px;
+  line-height: 1;
+  user-select: none;
+}
+
+.popup {
+  width: 256px;
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+}
+
+.optionLogo {
+  display: grid;
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border-radius: calc(var(--radius) * 0.75);
+  background: var(--atlas-canvas);
+
+  img,
+  svg {
+    width: 20px;
+    height: 20px;
+    object-fit: contain;
+  }
+}
+
+.optionCopy {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 2px;
+
+  strong {
+    font-size: 13px;
+    font-weight: 500;
+  }
+
+  small {
+    font-size: 11px;
+    color: var(--atlas-muted);
+  }
+}
+
+.checkIcon {
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+  color: var(--atlas-primary);
+}

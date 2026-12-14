@@ -6,7 +6,7 @@ import styles from './index.module.scss'
 
 export function AuthCallback() {
   const navigate = useNavigate()
-  const { processing, error } = useAuthCallback()
+  const { processing, error, retry } = useAuthCallback()
   if (processing)
     return (
       <main className={styles.container}>
@@ -27,7 +27,7 @@ export function AuthCallback() {
         <Button onClick={() => navigate('/', { replace: true })}>
           <Home aria-hidden="true" /> 返回首页
         </Button>
-        <Button variant="outline" onClick={() => window.location.reload()}>
+        <Button variant="outline" onClick={() => retry()}>
           <RefreshCw aria-hidden="true" /> 重试
         </Button>
       </div>

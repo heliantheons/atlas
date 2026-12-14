@@ -1,44 +1,32 @@
 @use '@atlas/shared/styles/variables.scss' as *;
 
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
-}
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
 
-html,
-body {
-  width: 100%;
-  height: 100%;
-  font-family:
-    -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB',
-    'Microsoft YaHei', 'Helvetica Neue', Helvetica, Arial, sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  background-color: $bg-color;
-}
+  html,
+  body {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    background: var(--background);
+    color: var(--foreground);
+  }
 
-#root {
-  width: 100%;
-  height: 100%;
-}
+  #root {
+    width: 100%;
+    height: 100%;
+  }
 
-.ant-layout {
-  background: $bg-color;
-}
-
-.ant-card {
-  border-radius: $border-radius-lg;
-  box-shadow: $shadow-sm;
-}
-
-.ant-btn {
-  border-radius: $border-radius-md;
-}
-
-.ant-input,
-.ant-select-selector {
-  border-radius: $border-radius-md;
+  button,
+  input,
+  textarea {
+    font: inherit;
+  }
 }
 
 ::-webkit-scrollbar {

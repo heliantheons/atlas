@@ -1,10 +1,26 @@
 import { Auth } from '@heliantheons/aegis-ts'
 import { apiEndpoints } from './env'
 
+function resolveAuthOrigin(rawUrl: string): string {
+  try {
+    return new URL(rawUrl).origin
+  } catch {
+    return rawUrl.replace(/\/api\/?$/, '').replace(/\/+$/, '')
+  }
+}
+
 export const authConfig = {
-  endpoint: apiEndpoints.auth.replace('/api', ''),
+  endpoint: resolveAuthOrigin(apiEndpoints.auth),
   clientId: import.meta.env.VITE_AUTH_CLIENT_ID || 'atlas',
   redirectUri: import.meta.env.VITE_AUTH_REDIRECT_URI || `${window.location.origin}/auth/callback`,
+}
+
+export function getLogoutUrl(returnTo?: string): string {
+  const target = returnTo ?? (typeof window !== 'undefined' ? `${window.location.origin}/` : '/')
+  const url = new URL(`${authConfig.endpoint}/api/logout`)
+  url.searchParams.set('client_id', authConfig.clientId)
+  url.searchParams.set('return_to', target)
+  return url.toString()
 }
 
 export const defaultScopes = ['openid', 'profile', 'email', 'offline_access']

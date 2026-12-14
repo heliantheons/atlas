@@ -1,7 +1,12 @@
 import { createContext, useContext, useRef, useState, useCallback, useEffect } from 'react'
 import { useLocation } from 'react-router-dom'
 import type { CallbackResult, IDTokenClaims } from '@heliantheons/aegis-ts'
-import { getAuth, getAuthorizeOptions, getConfiguredAudienceKeys } from '../config/auth'
+import {
+  getAuth,
+  getAuthorizeOptions,
+  getConfiguredAudienceKeys,
+  getLogoutUrl,
+} from '../config/auth'
 
 export interface AtlasAuthContextValue {
   isAuthenticated: boolean
@@ -11,7 +16,8 @@ export interface AtlasAuthContextValue {
   initialize: () => Promise<void>
   login: (returnTo?: string) => Promise<void>
   handleCallback: (code: string, state?: string) => Promise<CallbackResult>
-  logout: () => Promise<void>
+  cancelAuthorization: (state?: string) => Promise<void>
+  logout: (returnTo?: string) => Promise<void>
   getAccessToken: (audience?: string) => Promise<string | null>
 }
 
@@ -27,8 +33,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [error, setError] = useState<string | null>(null)
   const [user, setUser] = useState<IDTokenClaims | null>(null)
 
+  const isAuthenticatedRef = useRef(false)
+  const loggingOutRef = useRef(false)
+  isAuthenticatedRef.current = isAuthenticated
+
   const initialize = useCallback(async () => {
-    if (isAuthenticated) {
+    if (loggingOutRef.current) return
+    if (isAuthenticatedRef.current) {
       setIsLoading(false)
       return
     }
@@ -49,29 +60,40 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
       if (ok) {
         let u = await auth.getUser()
+        let refreshFailedMsg: string | null = null
+        let refreshExpired = false
         if (!u) {
           const keys = audienceKeys.length > 0 ? audienceKeys : [undefined]
           for (const aud of keys) {
             try {
-              await auth.getAccessToken(aud)
-            } catch {
-              /* refresh failed, ignore */
+              await auth.refreshToken(undefined, aud)
+              u = await auth.getUser()
+              if (u) break
+            } catch (e) {
+              const code =
+                typeof e === 'object' && e !== null && 'code' in e
+                  ? String((e as { code?: unknown }).code)
+                  : ''
+              if (code === 'invalid_grant' || code === 'not_authenticated') {
+                refreshExpired = true
+              } else {
+                refreshFailedMsg = e instanceof Error ? e.message : '刷新登录态失败'
+              }
             }
           }
-          u = await auth.getUser()
         }
         if (u) {
           setIsAuthenticated(true)
           setUser(u)
+        } else if (refreshFailedMsg && !refreshExpired) {
+          setError(refreshFailedMsg)
+          setIsAuthenticated(false)
+          setUser(null)
         } else {
-          await auth.saveReturnTo(window.location.pathname + window.location.search)
-          const opts = getAuthorizeOptions()
-          const { url } = await auth.authorize({
-            scopes: opts.scopes,
-            audiences: opts.audiences ?? undefined,
-          })
-          window.location.href = url
-          return
+          // refresh_token 已失效（400 invalid_grant）或本地无可用刷新态，清理后由 AuthGuard 跳转登录
+          await auth.logout()
+          setIsAuthenticated(false)
+          setUser(null)
         }
       } else {
         setIsAuthenticated(false)
@@ -82,9 +104,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setIsAuthenticated(false)
       setUser(null)
     } finally {
-      setIsLoading(false)
+      if (!loggingOutRef.current) {
+        setIsLoading(false)
+      }
     }
-  }, [auth, isAuthenticated])
+  }, [auth])
 
   const login = useCallback(
     async (returnTo?: string) => {
@@ -127,29 +151,40 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [auth]
   )
 
-  const logout = useCallback(async () => {
-    try {
-      await auth.logout()
-      setIsAuthenticated(false)
-      setUser(null)
-      setError(null)
-    } catch {
-      setIsAuthenticated(false)
-      setUser(null)
-    }
-  }, [auth])
+  const cancelAuthorization = useCallback(
+    async (state?: string) => {
+      await auth.cancelAuthorization(state)
+    },
+    [auth]
+  )
+
+  const logout = useCallback(
+    async (returnTo?: string) => {
+      loggingOutRef.current = true
+      setIsLoading(true)
+      try {
+        await auth.logout()
+      } finally {
+        setIsAuthenticated(false)
+        setUser(null)
+        setError(null)
+        window.location.assign(getLogoutUrl(returnTo))
+      }
+    },
+    [auth]
+  )
 
   const getAccessToken = useCallback(
     async (audience?: string) => {
       try {
         const token = await auth.getAccessToken(audience)
-        if (!token && !audience && isAuthenticated) setIsAuthenticated(false)
+        if (!token && !audience && isAuthenticatedRef.current) setIsAuthenticated(false)
         return token ?? null
       } catch {
         return null
       }
     },
-    [auth, isAuthenticated]
+    [auth]
   )
 
   const isCallbackRoute = location.pathname === '/auth/callback'
@@ -163,6 +198,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const onLogin = () =>
       auth.getUser().then(u => {
+        if (u) setIsAuthenticated(true)
         setUser(u)
       })
     const offLogin = auth.on('login', onLogin)
@@ -184,6 +220,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     initialize,
     login,
     handleCallback,
+    cancelAuthorization,
     logout,
     getAccessToken,
   }

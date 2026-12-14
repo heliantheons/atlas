@@ -97,16 +97,6 @@
   gap: 0.75rem;
   align-items: center;
   min-width: 0;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.identity:focus-visible {
-  border-radius: 0.55rem;
-  outline: 3px solid rgb(36 103 166 / 20%);
-  outline-offset: 3px;
 }
 .templateMark {
   display: grid;
@@ -120,26 +110,47 @@
 .templateMark svg {
   width: 1.05rem;
 }
-.identity strong,
-.identity code,
-.identity small {
-  display: block;
+.identityBody {
+  min-width: 0;
+}
+.identityTitle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+}
+.nameLink {
+  max-width: 100%;
   overflow: hidden;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #17202a;
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-align: left;
   text-overflow: ellipsis;
   white-space: nowrap;
+  cursor: pointer;
 }
-.identity strong {
-  font-size: 0.8rem;
+.nameLink:hover {
+  color: #2467a6;
+  text-decoration: underline;
 }
-.identity code {
-  margin-top: 0.15rem;
-  color: #637283;
-  font-size: 0.64rem;
+.nameLink:focus-visible {
+  border-radius: 0.3rem;
+  outline: 2px solid rgb(36 103 166 / 35%);
+  outline-offset: 2px;
 }
-.identity small {
+.identityBody small {
+  display: block;
+  overflow: hidden;
   margin-top: 0.25rem;
   color: #7b8794;
   font-size: 0.68rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .service,
 .row time {

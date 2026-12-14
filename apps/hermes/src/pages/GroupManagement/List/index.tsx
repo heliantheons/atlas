@@ -1,6 +1,7 @@
 import { useRequest } from 'ahooks'
 import { Eye, Pencil, Plus, Users } from 'lucide-react'
 import { Alert, Button, Card, Empty, Spinner, Table } from '@heliannuuthus/ui'
+import { CopyableId } from '@atlas/ui/copyable-id'
 import { useAppNavigate, useDomainId } from '@/contexts/DomainContext'
 import { groupApi, serviceApi } from '@/services'
 import type { Group } from '@/types'
@@ -25,17 +26,18 @@ export function List() {
   const groups = data ?? []
   const columns: Table.Column<Group>[] = [
     {
-      key: 'group_id',
-      header: '组 ID',
-      width: 180,
-      render: (_value, group) => <code>{group.group_id}</code>,
-    },
-    { key: 'name', header: '名称', width: 180, render: (_value, group) => group.name },
-    {
-      key: 'description',
-      header: '描述',
-      render: (_value, group) =>
-        group.description || <span className="text-muted-foreground">—</span>,
+      key: 'group',
+      header: '用户组',
+      render: (_value, group) => (
+        <div className="grid gap-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-medium">{group.name || group.group_id}</span>
+            <CopyableId value={group.group_id} label="组 ID" />
+            <CopyableId value={group.service_id} label="服务 ID" prefix="服务" />
+          </div>
+          <span className="text-xs text-muted-foreground">{group.description || '暂无描述'}</span>
+        </div>
+      ),
     },
     {
       key: 'action',
