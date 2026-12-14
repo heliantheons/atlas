@@ -2,38 +2,9 @@
   width: 100%;
 }
 
-.header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  margin-bottom: 16px;
-  gap: 16px;
-}
-
-.headerLeft {
-  min-width: 0;
-}
-
-.title {
-  font-size: 16px;
-  font-weight: 600;
-  margin-bottom: 2px;
-}
-
-.headerDesc {
-  font-size: 12px;
-  display: block;
-  line-height: 1.45;
-  max-width: 480px;
-}
-
-.filters {
-  margin-bottom: 16px;
-}
-
-// 实体单元格样式
 .entityCell {
   display: flex;
   align-items: center;
   gap: 8px;
+  min-width: 0;
 }
