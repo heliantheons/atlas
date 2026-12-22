@@ -1,0 +1,256 @@
+.drawer {
+  width: min(780px, 94vw);
+}
+
+.confirmDialog {
+  width: min(720px, 94vw);
+}
+
+.state {
+  display: flex;
+  min-height: 280px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--atlas-muted);
+  font-size: 13px;
+}
+
+.body {
+  display: grid;
+  gap: 18px;
+}
+
+.metaGrid {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--atlas-border);
+  border-radius: calc(var(--radius) * 1.8);
+  background: var(--atlas-canvas);
+
+  label {
+    display: grid;
+    gap: 6px;
+  }
+
+  label > span {
+    color: var(--secondary-foreground);
+    font-size: 12px;
+    font-weight: 500;
+  }
+}
+
+.identityStrip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--atlas-border);
+}
+
+.identityCell {
+  display: grid;
+  gap: 4px;
+
+  > span {
+    color: var(--atlas-muted);
+    font-size: 11px;
+    font-weight: 500;
+  }
+}
+
+.md5Code {
+  color: var(--secondary-foreground);
+  font-family: var(--atlas-mono);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.formatAndDesc {
+  display: grid;
+  grid-template-columns: 168px minmax(0, 1fr);
+  gap: 12px;
+}
+
+.formatField,
+.descField {
+  min-width: 0;
+}
+
+.editorSection {
+  display: grid;
+  gap: 10px;
+}
+
+.editorBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.editorTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--atlas-ink);
+  font-size: 13px;
+  font-weight: 550;
+
+  svg {
+    width: 15px;
+    height: 15px;
+    color: var(--atlas-primary);
+  }
+}
+
+.metrics {
+  color: var(--atlas-muted);
+  font-family: var(--atlas-mono);
+  font-size: 11px;
+  font-weight: 450;
+  font-variant-numeric: tabular-nums;
+}
+
+.editorTools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.syntaxBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border: 1px solid var(--atlas-border);
+  border-radius: 999px;
+  background: var(--atlas-surface);
+  color: var(--secondary-foreground);
+  font-size: 11px;
+
+  svg {
+    width: 12px;
+    height: 12px;
+    flex-shrink: 0;
+  }
+}
+
+.syntaxBadge[data-severity='ok'] {
+  border-color: #bbf7d0;
+  background: #f0fdf4;
+  color: #166534;
+}
+
+.syntaxBadge[data-severity='warning'] {
+  border-color: #fde68a;
+  background: #fffbeb;
+  color: #92400e;
+}
+
+.syntaxBadge[data-severity='error'] {
+  border-color: #fecaca;
+  background: #fef2f2;
+  color: #991b1b;
+}
+
+.codeArea {
+  min-height: 380px;
+  font-family: var(--atlas-mono);
+  font-size: 13px;
+  line-height: 1.65;
+  tab-size: 2;
+}
+
+.fieldError {
+  color: #b91c1c;
+  font-size: 12px;
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+}
+
+.footerHint {
+  color: var(--atlas-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.addCount {
+  color: #166534;
+  font-family: var(--atlas-mono);
+}
+
+.removeCount {
+  color: #991b1b;
+  font-family: var(--atlas-mono);
+}
+
+.footerActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.confirmBody {
+  display: grid;
+  gap: 14px;
+}
+
+.confirmMeta {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--atlas-border);
+  border-radius: calc(var(--radius) * 1.6);
+  background: var(--atlas-canvas);
+
+  > div {
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  span {
+    color: var(--atlas-muted);
+    font-size: 11px;
+  }
+
+  strong,
+  code {
+    overflow: hidden;
+    color: var(--atlas-ink);
+    font-size: 12px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  code {
+    font-family: var(--atlas-mono);
+  }
+}
+
+@media (max-width: 640px) {
+  .formatAndDesc,
+  .confirmMeta {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .footer {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .footerActions {
+    justify-content: flex-end;
+  }
+}

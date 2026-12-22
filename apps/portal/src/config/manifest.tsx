@@ -9,6 +9,7 @@ import {
   Heart,
   ScrollText,
   Server,
+  SlidersHorizontal,
   Tags,
   Users,
 } from 'lucide-react'
@@ -95,13 +96,20 @@ export const atlasApps: AtlasAppManifest[] = [
     id: 'chaos',
     name: 'Chaos',
     category: '消息与文件',
-    description: '检索运行日志、维护邮件模板与对象直传',
+    description: '管理配置中心、检索运行日志、维护邮件模板与对象直传',
     logo: getBrandLogoUrl('chaos')!,
     origin: new URL(getAtlasApplicationUrl('chaos')).origin,
     homePath: '/dashboard',
     color: PRODUCT_BRAND_COLORS.chaos,
     tint: '#f0f2f5',
     capabilities: [
+      {
+        id: 'configs',
+        name: '配置中心',
+        path: '/configs',
+        icon: <SlidersHorizontal />,
+        keywords: ['config', 'nacos', 'rnacos', 'namespace', '配置', '命名空间'],
+      },
       {
         id: 'logs',
         name: '日志检索',

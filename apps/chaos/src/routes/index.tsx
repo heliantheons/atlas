@@ -19,6 +19,10 @@ const LogExplorer = lazy(() =>
   import('@/pages/LogExplorer').then(module => ({ default: module.LogExplorer }))
 )
 
+const ConfigCenter = lazy(() =>
+  import('@/pages/ConfigCenter').then(module => ({ default: module.ConfigCenter }))
+)
+
 function LazyBoundary({ children }: { children: ReactNode }) {
   return (
     <Suspense
@@ -69,6 +73,14 @@ export function AppRoutes() {
           element={
             <LazyBoundary>
               <LogExplorer />
+            </LazyBoundary>
+          }
+        />
+        <Route
+          path="configs"
+          element={
+            <LazyBoundary>
+              <ConfigCenter />
             </LazyBoundary>
           }
         />

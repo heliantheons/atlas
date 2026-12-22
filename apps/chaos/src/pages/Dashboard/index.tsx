@@ -1,7 +1,14 @@
 import { useNavigate } from 'react-router-dom'
 import { useRequest } from 'ahooks'
 import { Alert, Button, Empty, Spinner, Tag } from '@heliannuuthus/ui'
-import { ArrowRight, FileCode2, Plus, ScrollText, UploadCloud } from 'lucide-react'
+import {
+  ArrowRight,
+  FileCode2,
+  Plus,
+  ScrollText,
+  SlidersHorizontal,
+  UploadCloud,
+} from 'lucide-react'
 import { CopyableId } from '@atlas/ui/copyable-id'
 import { chaosTemplateApi } from '@/services'
 import styles from './index.module.scss'
@@ -38,9 +45,14 @@ export function Dashboard() {
       <header className={styles.header}>
         <div>
           <h1 id="chaos-overview-title">运行概览</h1>
-          <p>管理可复用的 Go 邮件模板、签发直传对象，并按 Trace ID 检索运行日志。</p>
+          <p>
+            管理运行时配置中心、可复用的 Go 邮件模板、签发直传对象，并按 Trace ID 检索运行日志。
+          </p>
         </div>
         <div className={styles.headerActions}>
+          <Button variant="outline" onClick={() => navigate('/configs')}>
+            <SlidersHorizontal aria-hidden="true" /> 配置中心
+          </Button>
           <Button variant="outline" onClick={() => navigate('/logs')}>
             <ScrollText aria-hidden="true" /> 检索日志
           </Button>
@@ -159,6 +171,16 @@ export function Dashboard() {
               <span className={styles.commandCopy}>
                 <strong>上传对象</strong>
                 <small>签发预签名地址后直传对象存储</small>
+              </span>
+              <ArrowRight aria-hidden="true" />
+            </button>
+            <button type="button" onClick={() => navigate('/configs')}>
+              <span className={styles.commandIcon}>
+                <SlidersHorizontal aria-hidden="true" />
+              </span>
+              <span className={styles.commandCopy}>
+                <strong>管理配置中心</strong>
+                <small>维护命名空间、发布配置变更 Diff 与历史版本回滚</small>
               </span>
               <ArrowRight aria-hidden="true" />
             </button>
