@@ -10,7 +10,7 @@ import {
   UploadCloud,
 } from 'lucide-react'
 import { CopyableId } from '@atlas/ui/copyable-id'
-import { chaosTemplateApi } from '@/services'
+import { chaosConfigCenterApi, chaosTemplateApi } from '@/services'
 import styles from './index.module.scss'
 
 const formatRelative = (value: string) => {
@@ -25,19 +25,77 @@ const formatRelative = (value: string) => {
 export function Dashboard() {
   const navigate = useNavigate()
   const { data, loading, error, refresh } = useRequest(() => chaosTemplateApi.getList())
+  const { data: configOverview, loading: configLoading } = useRequest(async () => {
+    try {
+      const status = await chaosConfigCenterApi.getStatus()
+      if (!status.enabled || !status.reachable) {
+        return { status, namespaceCount: 0, configCount: 0 }
+      }
+      const [nsRes, cfgRes] = await Promise.all([
+        chaosConfigCenterApi.listNamespaces(),
+        chaosConfigCenterApi.listConfigs({ page: 1, page_size: 1 }),
+      ])
+      return {
+        status,
+        namespaceCount: nsRes.items.length,
+        configCount: cfgRes.total,
+      }
+    } catch {
+      return null
+    }
+  })
+
   const templates = data ?? []
   const enabled = templates.filter(template => template.is_enabled).length
-  const disabled = templates.length - enabled
   const builtIn = templates.filter(template => template.is_builtin).length
   const recent = [...templates]
     .sort((left, right) => Date.parse(right.updated_at) - Date.parse(left.updated_at))
     .slice(0, 5)
 
+  const configMetricValue = configLoading
+    ? '—'
+    : !configOverview
+      ? '不可达'
+      : !configOverview.status.enabled
+        ? '未启用'
+        : !configOverview.status.reachable
+          ? '离线'
+          : configOverview.configCount
+
+  const configMetricNote =
+    configOverview?.status.enabled && configOverview.status.reachable
+      ? `r-nacos 在线 · ${configOverview.namespaceCount} 个命名空间`
+      : '点击查看配置中心连接状态'
+
   const metrics = [
-    { label: '模板总数', value: templates.length, note: '已登记的邮件模板', path: '/templates' },
-    { label: '允许投递', value: enabled, note: '当前启用状态', path: '/templates' },
-    { label: '已停用', value: disabled, note: '暂不参与投递', path: '/templates' },
-    { label: '系统内置', value: builtIn, note: '只读内置模板', path: '/templates' },
+    {
+      label: '配置中心（默认）',
+      value: configMetricValue,
+      note: configMetricNote,
+      path: '/configs',
+      ready: true,
+    },
+    {
+      label: '模板总数',
+      value: loading || error ? '—' : templates.length,
+      note: '已登记的邮件模板',
+      path: '/templates',
+      ready: true,
+    },
+    {
+      label: '允许投递',
+      value: loading || error ? '—' : enabled,
+      note: '当前启用状态',
+      path: '/templates',
+      ready: true,
+    },
+    {
+      label: '系统内置',
+      value: loading || error ? '—' : builtIn,
+      note: '只读内置模板',
+      path: '/templates',
+      ready: true,
+    },
   ]
 
   return (
@@ -84,7 +142,7 @@ export function Dashboard() {
             onClick={() => navigate(metric.path)}
           >
             <span>{metric.label}</span>
-            <strong>{loading || error ? '—' : metric.value}</strong>
+            <strong>{metric.value}</strong>
             <small>{metric.note}</small>
             <ArrowRight aria-hidden="true" />
           </button>

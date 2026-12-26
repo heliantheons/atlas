@@ -1,37 +1,19 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
-import {
-  Alert,
-  Button,
-  Dialog,
-  Empty,
-  Input,
-  Pagination,
-  Spinner,
-  Tag,
-  toast,
-} from '@heliannuuthus/ui'
-import {
-  FileCode2,
-  FolderCog,
-  History,
-  Pencil,
-  Plus,
-  RefreshCw,
-  Search,
-  SlidersHorizontal,
-  Trash2,
-} from 'lucide-react'
-import { CopyableId } from '@atlas/ui/copyable-id'
+import { Alert, Button, Dialog, Empty, Input, Pagination, Spinner, toast } from '@heliannuuthus/ui'
+import { FileCode2, FolderCog, Plus, RefreshCw, Search, SlidersHorizontal } from 'lucide-react'
 import {
   chaosConfigCenterApi,
   type ConfigCenterStatus,
+  type ConfigDetail,
   type ConfigKeyParams,
   type ConfigNamespace,
   type ConfigSummary,
 } from '@/services'
 import { ConfigEditorDrawer } from './ConfigEditorDrawer'
+import { ConfigReader } from './ConfigReader'
 import { HistoryDrawer } from './HistoryDrawer'
 import { NamespaceModal } from './NamespaceModal'
+import { formatLabel, inferConfigFormat } from './syntax'
 import styles from './index.module.scss'
 
 const DEFAULT_PAGE_SIZE = 20
@@ -46,6 +28,11 @@ const fallbackPublicNamespace: ConfigNamespace = {
 function formatBytes(size: number): string {
   if (size < 1024) return `${size} B`
   return `${(size / 1024).toFixed(1)} KiB`
+}
+
+function keyEquals(a: ConfigKeyParams | null, b: ConfigKeyParams | null): boolean {
+  if (!a || !b) return false
+  return a.namespace_id === b.namespace_id && a.group === b.group && a.data_id === b.data_id
 }
 
 export function ConfigCenter() {
@@ -64,6 +51,10 @@ export function ConfigCenter() {
   const [listLoading, setListLoading] = useState(false)
   const [listError, setListError] = useState<string | null>(null)
 
+  const [selectedKey, setSelectedKey] = useState<ConfigKeyParams | null>(null)
+  const [readerReloadToken, setReaderReloadToken] = useState(0)
+  const [mobileView, setMobileView] = useState<'list' | 'reader'>('list')
+
   const [namespaceModalOpen, setNamespaceModalOpen] = useState(false)
   const [editorState, setEditorState] = useState<{
     open: boolean
@@ -71,7 +62,7 @@ export function ConfigCenter() {
     targetKey: ConfigKeyParams | null
   }>({ open: false, mode: 'create', targetKey: null })
   const [historyTarget, setHistoryTarget] = useState<ConfigKeyParams | null>(null)
-  const [pendingDelete, setPendingDelete] = useState<ConfigSummary | null>(null)
+  const [pendingDelete, setPendingDelete] = useState<ConfigKeyParams | null>(null)
   const [deleting, setDeleting] = useState(false)
 
   const activeNamespace = useMemo(
@@ -89,12 +80,19 @@ export function ConfigCenter() {
     if (selectId !== undefined) {
       const exists = nextList.some(item => item.id === selectId)
       setActiveNamespaceId(exists ? selectId : (nextList[0]?.id ?? ''))
+      setSelectedKey(null)
+      setMobileView('list')
       setPage(1)
     }
   }, [])
 
   const loadConfigs = useCallback(
-    async (namespaceId: string, filters: { dataId: string; group: string }, targetPage: number) => {
+    async (
+      namespaceId: string,
+      filters: { dataId: string; group: string },
+      targetPage: number,
+      preferKey?: ConfigKeyParams | null
+    ) => {
       setListLoading(true)
       setListError(null)
       try {
@@ -107,9 +105,37 @@ export function ConfigCenter() {
         })
         setConfigs(res.items)
         setTotal(res.total)
+
+        setSelectedKey(current => {
+          const desired = preferKey !== undefined ? preferKey : current
+          if (desired) {
+            const match = res.items.find(
+              item =>
+                item.namespace_id === desired.namespace_id &&
+                item.group === desired.group &&
+                item.data_id === desired.data_id
+            )
+            if (match) {
+              return {
+                namespace_id: match.namespace_id,
+                group: match.group,
+                data_id: match.data_id,
+              }
+            }
+          }
+          const first = res.items[0]
+          return first
+            ? {
+                namespace_id: first.namespace_id,
+                group: first.group,
+                data_id: first.data_id,
+              }
+            : null
+        })
       } catch (reason) {
         setConfigs([])
         setTotal(0)
+        setSelectedKey(null)
         setListError(reason instanceof Error ? reason.message : '读取配置列表失败')
       } finally {
         setListLoading(false)
@@ -163,6 +189,8 @@ export function ConfigCenter() {
   const handleNamespaceSelect = (nsId: string) => {
     if (nsId === activeNamespaceId) return
     setActiveNamespaceId(nsId)
+    setSelectedKey(null)
+    setMobileView('list')
     setPage(1)
   }
 
@@ -172,20 +200,42 @@ export function ConfigCenter() {
       return
     }
     void loadConfigs(activeNamespaceId, appliedFilters, page)
+    setReaderReloadToken(n => n + 1)
+  }
+
+  const handleSelectConfig = (item: ConfigSummary) => {
+    setSelectedKey({
+      namespace_id: item.namespace_id,
+      group: item.group,
+      data_id: item.data_id,
+    })
+    setMobileView('reader')
+  }
+
+  const handleSaved = (saved: ConfigDetail) => {
+    const savedKey: ConfigKeyParams = {
+      namespace_id: saved.namespace_id,
+      group: saved.group,
+      data_id: saved.data_id,
+    }
+    setSelectedKey(savedKey)
+    setReaderReloadToken(n => n + 1)
+    void loadConfigs(activeNamespaceId, appliedFilters, page, savedKey)
   }
 
   const handleConfirmDelete = async () => {
     if (!pendingDelete) return
     setDeleting(true)
     try {
-      await chaosConfigCenterApi.deleteConfig({
-        namespace_id: pendingDelete.namespace_id,
-        group: pendingDelete.group,
-        data_id: pendingDelete.data_id,
-      })
+      await chaosConfigCenterApi.deleteConfig(pendingDelete)
       toast.success(`配置 ${pendingDelete.data_id} 已删除`)
+      const deleted = pendingDelete
       setPendingDelete(null)
-      void loadConfigs(activeNamespaceId, appliedFilters, page)
+      if (keyEquals(selectedKey, deleted)) {
+        setSelectedKey(null)
+        setMobileView('list')
+      }
+      void loadConfigs(activeNamespaceId, appliedFilters, page, null)
     } catch {
       // Request interceptor surfaces API error toast
     } finally {
@@ -202,7 +252,7 @@ export function ConfigCenter() {
         <div>
           <span className={styles.kicker}>CONTROL PLANE / CONFIG CENTER</span>
           <h1 id="config-center-title">配置中心</h1>
-          <p>通过 Chaos 统一鉴权管理集群内 r-nacos 命名空间、运行时配置、发布 Diff 与历史回滚。</p>
+          <p>按命名空间浏览集群 r-nacos 实时配置，支持语法高亮阅读、发布前 Diff 核对与历史回滚。</p>
         </div>
 
         <div className={styles.headerEnd}>
@@ -299,183 +349,161 @@ export function ConfigCenter() {
             </div>
           </section>
 
-          <form className={styles.toolbar} onSubmit={handleSearch} aria-label="配置筛选">
-            <label className={styles.searchField}>
-              <span className={styles.fieldLabel}>Data ID</span>
-              <Input
-                prefix={<Search aria-hidden="true" />}
-                value={dataIdInput}
-                onChange={event => setDataIdInput(event.target.value)}
-                placeholder="按 Data ID 模糊检索"
-                spellCheck={false}
-              />
-            </label>
-            <label className={styles.groupField}>
-              <span className={styles.fieldLabel}>Group</span>
-              <Input
-                value={groupInput}
-                onChange={event => setGroupInput(event.target.value)}
-                placeholder="DEFAULT_GROUP"
-                spellCheck={false}
-              />
-            </label>
-            <div className={styles.toolbarActions}>
-              <Button type="submit" disabled={listLoading}>
-                筛选
-              </Button>
-              {hasFilters ? (
-                <Button type="button" variant="ghost" onClick={handleResetFilters}>
-                  重置
-                </Button>
-              ) : null}
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                aria-label="刷新配置列表"
-                onClick={handleRefresh}
-              >
-                <RefreshCw aria-hidden="true" />
-              </Button>
-            </div>
-            <span className={styles.totalCount}>{listLoading ? '读取中…' : `共 ${total} 项`}</span>
-          </form>
+          <div className={styles.workbench} data-mobile-view={mobileView}>
+            <aside className={styles.listRail} aria-label="配置索引列表" aria-busy={listLoading}>
+              <form className={styles.filterBox} onSubmit={handleSearch} aria-label="配置筛选">
+                <div className={styles.filterRow}>
+                  <Input
+                    prefix={<Search aria-hidden="true" />}
+                    value={dataIdInput}
+                    onChange={event => setDataIdInput(event.target.value)}
+                    placeholder="检索 Data ID…"
+                    aria-label="按 Data ID 筛选"
+                    spellCheck={false}
+                  />
+                  <Button size="sm" type="submit" disabled={listLoading}>
+                    筛选
+                  </Button>
+                </div>
 
-          <section className={styles.inventory} aria-busy={listLoading}>
-            <div className={styles.tableHead} aria-hidden="true">
-              <span>Data ID</span>
-              <span>Group</span>
-              <span>校验摘要</span>
-              <span>大小</span>
-              <span className={styles.alignRight}>操作</span>
-            </div>
-
-            {listLoading ? (
-              <div className={styles.state}>
-                <Spinner /> 正在加载「{activeNamespace.name}」配置…
-              </div>
-            ) : listError ? (
-              <div className={styles.state}>
-                <p>{listError}</p>
-                <Button variant="outline" onClick={handleRefresh}>
-                  重试
-                </Button>
-              </div>
-            ) : configs.length === 0 ? (
-              <div className={styles.emptyWrap}>
-                <Empty
-                  icon={<FileCode2 />}
-                  title={hasFilters ? '没有匹配的配置项' : '该命名空间暂无配置'}
-                  description={
-                    hasFilters
-                      ? '尝试清空筛选条件或切换到其他命名空间。'
-                      : `在「${activeNamespace.name}」下新建第一份运行时配置。`
-                  }
-                  actions={
-                    hasFilters ? (
-                      <Button variant="outline" onClick={handleResetFilters}>
-                        清空筛选
-                      </Button>
-                    ) : (
-                      <Button
-                        onClick={() =>
-                          setEditorState({ open: true, mode: 'create', targetKey: null })
-                        }
-                      >
-                        <Plus aria-hidden="true" /> 新建配置
-                      </Button>
-                    )
-                  }
+                <Input
+                  value={groupInput}
+                  onChange={event => setGroupInput(event.target.value)}
+                  placeholder="Group（默认全部，如 DEFAULT_GROUP）"
+                  aria-label="按 Group 筛选"
+                  spellCheck={false}
                 />
-              </div>
-            ) : (
-              configs.map(item => {
-                const keyParams: ConfigKeyParams = {
-                  namespace_id: item.namespace_id,
-                  group: item.group,
-                  data_id: item.data_id,
-                }
-                return (
-                  <article
-                    key={`${item.namespace_id}:${item.group}:${item.data_id}`}
-                    className={styles.row}
-                  >
-                    <div className={styles.identity}>
-                      <span className={styles.rowIcon}>
-                        <FileCode2 aria-hidden="true" />
-                      </span>
-                      <div className={styles.identityBody}>
-                        <div className={styles.identityTitle}>
-                          <button
-                            type="button"
-                            className={styles.dataIdLink}
-                            onClick={() =>
-                              setEditorState({ open: true, mode: 'edit', targetKey: keyParams })
-                            }
-                          >
+
+                <div className={styles.filterMeta}>
+                  <span className={styles.totalCount}>
+                    {listLoading ? '读取中…' : `共 ${total} 项配置`}
+                  </span>
+                  <div className={styles.filterActions}>
+                    {hasFilters ? (
+                      <Button type="button" size="xs" variant="ghost" onClick={handleResetFilters}>
+                        重置
+                      </Button>
+                    ) : null}
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-sm"
+                      aria-label="刷新配置列表"
+                      onClick={handleRefresh}
+                    >
+                      <RefreshCw aria-hidden="true" />
+                    </Button>
+                  </div>
+                </div>
+              </form>
+
+              {listLoading ? (
+                <div className={styles.state}>
+                  <Spinner /> 正在加载「{activeNamespace.name}」配置…
+                </div>
+              ) : listError ? (
+                <div className={styles.state}>
+                  <p>{listError}</p>
+                  <Button size="sm" variant="outline" onClick={handleRefresh}>
+                    重试
+                  </Button>
+                </div>
+              ) : configs.length === 0 ? (
+                <div className={styles.emptyWrap}>
+                  <Empty
+                    icon={<FileCode2 />}
+                    title={hasFilters ? '没有匹配的配置' : '暂无配置'}
+                    description={
+                      hasFilters
+                        ? '请调整筛选条件或切换命名空间。'
+                        : `在「${activeNamespace.name}」下新建第一份配置。`
+                    }
+                    actions={
+                      hasFilters ? (
+                        <Button size="sm" variant="outline" onClick={handleResetFilters}>
+                          清空筛选
+                        </Button>
+                      ) : (
+                        <Button
+                          size="sm"
+                          onClick={() =>
+                            setEditorState({ open: true, mode: 'create', targetKey: null })
+                          }
+                        >
+                          <Plus aria-hidden="true" /> 新建配置
+                        </Button>
+                      )
+                    }
+                  />
+                </div>
+              ) : (
+                <div className={styles.itemList} role="listbox" aria-label="配置项列表">
+                  {configs.map(item => {
+                    const key: ConfigKeyParams = {
+                      namespace_id: item.namespace_id,
+                      group: item.group,
+                      data_id: item.data_id,
+                    }
+                    const isActive = keyEquals(selectedKey, key)
+                    const inferredFormat = inferConfigFormat(item.data_id)
+                    return (
+                      <button
+                        key={`${item.namespace_id}:${item.group}:${item.data_id}`}
+                        type="button"
+                        role="option"
+                        aria-selected={isActive}
+                        className={styles.configItem}
+                        data-active={isActive}
+                        onClick={() => handleSelectConfig(item)}
+                      >
+                        <div className={styles.itemTop}>
+                          <span className={styles.itemName} title={item.data_id}>
                             {item.data_id}
-                          </button>
-                          <CopyableId value={item.data_id} label="Data ID" />
+                          </span>
+                          <span className={styles.itemFormat}>{formatLabel(inferredFormat)}</span>
                         </div>
-                        {item.desc ? <small>{item.desc}</small> : null}
-                      </div>
-                    </div>
+                        <div className={styles.itemSub}>
+                          <span className={styles.itemGroup}>{item.group}</span>
+                          <span>{formatBytes(item.content_size)}</span>
+                        </div>
+                        {item.desc ? <span className={styles.itemDesc}>{item.desc}</span> : null}
+                      </button>
+                    )
+                  })}
+                </div>
+              )}
 
-                    <div className={styles.groupCell}>
-                      <Tag type="default">{item.group}</Tag>
-                    </div>
+              {!listLoading && total > DEFAULT_PAGE_SIZE ? (
+                <div className={styles.paginationBar}>
+                  <Pagination
+                    size="sm"
+                    page={page}
+                    total={total}
+                    limit={{ value: DEFAULT_PAGE_SIZE }}
+                    onChange={nextPage => setPage(nextPage)}
+                  />
+                </div>
+              ) : null}
+            </aside>
 
-                    <div className={styles.md5Cell}>
-                      <code>{item.md5 ? item.md5.slice(0, 12) : '—'}</code>
-                    </div>
-
-                    <div className={styles.sizeCell}>{formatBytes(item.content_size)}</div>
-
-                    <div className={styles.rowActions}>
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        aria-label={`编辑 ${item.data_id}`}
-                        onClick={() =>
-                          setEditorState({ open: true, mode: 'edit', targetKey: keyParams })
-                        }
-                      >
-                        <Pencil aria-hidden="true" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        aria-label={`查看 ${item.data_id} 历史版本`}
-                        onClick={() => setHistoryTarget(keyParams)}
-                      >
-                        <History aria-hidden="true" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        aria-label={`删除 ${item.data_id}`}
-                        onClick={() => setPendingDelete(item)}
-                      >
-                        <Trash2 aria-hidden="true" />
-                      </Button>
-                    </div>
-                  </article>
-                )
-              })
-            )}
-
-            {!listLoading && total > DEFAULT_PAGE_SIZE ? (
-              <div className={styles.paginationBar}>
-                <Pagination
-                  page={page}
-                  total={total}
-                  limit={{ value: DEFAULT_PAGE_SIZE }}
-                  summary={(count, [start, end]) => `第 ${start}–${end} 项，共 ${count} 项`}
-                  onChange={nextPage => setPage(nextPage)}
-                />
-              </div>
-            ) : null}
-          </section>
+            <div className={styles.readerSlot}>
+              <ConfigReader
+                namespace={activeNamespace}
+                selectedKey={selectedKey}
+                reloadToken={readerReloadToken}
+                onBack={() => setMobileView('list')}
+                onEdit={key => setEditorState({ open: true, mode: 'edit', targetKey: key })}
+                onHistory={key => setHistoryTarget(key)}
+                onDelete={detail =>
+                  setPendingDelete({
+                    namespace_id: detail.namespace_id,
+                    group: detail.group,
+                    data_id: detail.data_id,
+                  })
+                }
+              />
+            </div>
+          </div>
         </>
       ) : bootLoading ? (
         <div className={styles.bootState}>
@@ -498,9 +526,7 @@ export function ConfigCenter() {
         namespace={activeNamespace}
         targetKey={editorState.targetKey}
         onOpenChange={nextOpen => setEditorState(current => ({ ...current, open: nextOpen }))}
-        onSaved={() => {
-          void loadConfigs(activeNamespaceId, appliedFilters, page)
-        }}
+        onSaved={handleSaved}
       />
 
       <HistoryDrawer
@@ -511,6 +537,7 @@ export function ConfigCenter() {
           if (!nextOpen) setHistoryTarget(null)
         }}
         onRolledBack={() => {
+          setReaderReloadToken(n => n + 1)
           void loadConfigs(activeNamespaceId, appliedFilters, page)
         }}
       />
@@ -521,7 +548,7 @@ export function ConfigCenter() {
           if (!nextOpen && !deleting) setPendingDelete(null)
         }}
         title="删除配置"
-        description={`确认从命名空间「${activeNamespace.name}」删除配置 ${pendingDelete?.group ?? ''} / ${pendingDelete?.data_id ?? ''}？删除后依赖该配置的服务将收到变更通知。`}
+        description={`确认从命名空间「${activeNamespace.name}」删除配置 ${pendingDelete?.group ?? ''} / ${pendingDelete?.data_id ?? ''}？删除后订阅该配置的服务将收到变更通知。`}
         cancel={{ label: '取消' }}
         confirm={{
           label: deleting ? '删除中…' : '确认删除',
