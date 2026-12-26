@@ -1,0 +1,124 @@
+.wrapper {
+  --diff-surface: #fafbfc;
+  --diff-add-bg: #ecf9f0;
+  --diff-add-gutter: #daf2e2;
+  --diff-add-ink: #166534;
+  --diff-del-bg: #fef0f0;
+  --diff-del-gutter: #fde2e2;
+  --diff-del-ink: #991b1b;
+
+  overflow: hidden;
+  border: 1px solid var(--atlas-border);
+  border-radius: calc(var(--radius) * 1.8);
+  background: var(--diff-surface);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--atlas-border);
+  background: var(--muted);
+  font-size: 12px;
+}
+
+.labels {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--secondary-foreground);
+  font-weight: 500;
+}
+
+.beforeLabel,
+.afterLabel {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.arrow {
+  color: var(--atlas-muted);
+}
+
+.stats {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--atlas-mono);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.statAdd {
+  color: var(--diff-add-ink);
+}
+
+.statRemove {
+  color: var(--diff-del-ink);
+}
+
+.empty {
+  padding: 24px 16px;
+  color: var(--atlas-muted);
+  font-size: 13px;
+  text-align: center;
+}
+
+.viewport {
+  max-height: 360px;
+  overflow: auto;
+  font-family: var(--atlas-mono);
+  font-size: 12px;
+  line-height: 1.65;
+}
+
+.line {
+  display: grid;
+  grid-template-columns: 44px 44px 20px minmax(0, 1fr);
+  min-width: max-content;
+}
+
+.line[data-kind='add'] {
+  background: var(--diff-add-bg);
+  color: var(--diff-add-ink);
+}
+
+.line[data-kind='add'] .lineNo,
+.line[data-kind='add'] .sign {
+  background: var(--diff-add-gutter);
+}
+
+.line[data-kind='remove'] {
+  background: var(--diff-del-bg);
+  color: var(--diff-del-ink);
+}
+
+.line[data-kind='remove'] .lineNo,
+.line[data-kind='remove'] .sign {
+  background: var(--diff-del-gutter);
+}
+
+.lineNo {
+  padding: 0 8px;
+  border-right: 1px solid var(--atlas-border);
+  color: var(--atlas-muted);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  user-select: none;
+}
+
+.sign {
+  text-align: center;
+  font-weight: 600;
+  user-select: none;
+}
+
+.code {
+  padding: 0 12px 0 6px;
+  white-space: pre;
+}

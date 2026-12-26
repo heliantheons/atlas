@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { Link, NavLink, Outlet } from 'react-router-dom'
 import { Button, Drawer, cn } from '@heliannuuthus/ui'
-import { FileText, Gauge, Menu, ScrollText, UploadCloud } from 'lucide-react'
+import { FileText, Gauge, Menu, ScrollText, SlidersHorizontal, UploadCloud } from 'lucide-react'
 import { PRODUCT_BRAND_COLORS } from '@atlas/ui/brand-colors'
 import { BrandLogo } from '@atlas/ui/brand-logo'
 import { UserMenu } from '@atlas/ui/user-menu'
@@ -17,6 +17,7 @@ interface ChaosNavItem {
 
 const navItems: ChaosNavItem[] = [
   { label: '运行概览', path: '/dashboard', icon: <Gauge />, section: '运行态', end: true },
+  { label: '配置中心', path: '/configs', icon: <SlidersHorizontal />, end: true },
   { label: '日志检索', path: '/logs', icon: <ScrollText />, end: true },
   { label: '邮件模板', path: '/templates', icon: <FileText />, section: '投递资产' },
   { label: '对象上传', path: '/files', icon: <UploadCloud />, end: true },

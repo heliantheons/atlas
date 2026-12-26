@@ -177,3 +177,114 @@ export const chaosLogApi = {
   query: (params: LogQueryParams) => request.get<LogQueryResult>('/logs', { params }),
   stream: streamLogs,
 }
+
+export type ConfigFormat = 'yaml' | 'toml' | 'json' | 'properties' | 'xml' | 'html' | 'text'
+
+export interface ConfigCenterStatus {
+  enabled: boolean
+  reachable: boolean
+}
+
+export interface ConfigNamespace {
+  id: string
+  name: string
+  type: string
+  builtin: boolean
+}
+
+export interface ConfigSummary {
+  namespace_id: string
+  group: string
+  data_id: string
+  md5: string
+  desc: string
+  content_size: number
+}
+
+export interface ConfigListResult {
+  items: ConfigSummary[]
+  total: number
+  page: number
+  page_size: number
+}
+
+export interface ConfigDetail {
+  namespace_id: string
+  group: string
+  data_id: string
+  content: string
+  md5: string
+  type: ConfigFormat | string
+  desc: string
+}
+
+export interface ConfigUpsertRequest {
+  namespace_id: string
+  group: string
+  data_id: string
+  content: string
+  type: ConfigFormat | string
+  desc: string
+}
+
+export interface ConfigKeyParams {
+  namespace_id: string
+  group: string
+  data_id: string
+}
+
+export interface ConfigListParams {
+  namespace_id?: string
+  group?: string
+  data_id?: string
+  page?: number
+  page_size?: number
+}
+
+export interface ConfigHistoryItem {
+  id: number
+  namespace_id: string
+  group: string
+  data_id: string
+  content: string
+  modified_time: number
+  modified_at?: string
+  op_user: string
+}
+
+export interface ConfigHistoryResult {
+  items: ConfigHistoryItem[]
+  total: number
+  page: number
+  page_size: number
+}
+
+export interface ConfigRollbackRequest extends ConfigKeyParams {
+  history_id: number
+}
+
+export interface ConfigRollbackResult extends ConfigKeyParams {
+  history_id: number
+  md5: string
+  type: string
+  desc: string
+}
+
+export const chaosConfigCenterApi = {
+  getStatus: () => request.get<ConfigCenterStatus>('/configs/status'),
+  listNamespaces: () => request.get<{ items: ConfigNamespace[] }>('/configs/namespaces'),
+  createNamespace: (data: { id?: string; name: string }) =>
+    request.post<ConfigNamespace>('/configs/namespaces', data),
+  updateNamespace: (id: string, data: { name: string }) =>
+    request.put<{ ok: boolean }>(`/configs/namespaces/${encodeURIComponent(id)}`, data),
+  deleteNamespace: (id: string) =>
+    request.delete<void>(`/configs/namespaces/${encodeURIComponent(id)}`),
+  listConfigs: (params: ConfigListParams) => request.get<ConfigListResult>('/configs', { params }),
+  getConfig: (params: ConfigKeyParams) => request.get<ConfigDetail>('/configs/detail', { params }),
+  upsertConfig: (data: ConfigUpsertRequest) => request.put<ConfigDetail>('/configs', data),
+  deleteConfig: (params: ConfigKeyParams) => request.delete<void>('/configs', { params }),
+  listHistory: (params: ConfigKeyParams & { page?: number; page_size?: number }) =>
+    request.get<ConfigHistoryResult>('/configs/history', { params }),
+  rollbackConfig: (data: ConfigRollbackRequest) =>
+    request.post<ConfigRollbackResult>('/configs/rollback', data),
+}
