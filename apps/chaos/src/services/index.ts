@@ -48,10 +48,16 @@ export interface RenderResponse {
 }
 
 export const chaosTemplateApi = {
-  getList: (serviceId?: string) =>
-    request.get<EmailTemplate[]>('/templates', {
-      params: serviceId ? { service_id: serviceId } : undefined,
-    }),
+  getList: async (serviceId?: string): Promise<EmailTemplate[]> => {
+    const res = await request.get<{ items?: EmailTemplate[] | null } | EmailTemplate[]>(
+      '/templates',
+      {
+        params: serviceId ? { service_id: serviceId } : undefined,
+      }
+    )
+    if (Array.isArray(res)) return res
+    return Array.isArray(res?.items) ? res.items : []
+  },
   getDetail: (templateId: string) => request.get<EmailTemplate>(`/templates/${templateId}`),
   create: (data: TemplateCreateRequest) => request.post<EmailTemplate>('/templates', data),
   update: (templateId: string, data: TemplateUpdateRequest) =>
@@ -272,7 +278,10 @@ export interface ConfigRollbackResult extends ConfigKeyParams {
 
 export const chaosConfigCenterApi = {
   getStatus: () => request.get<ConfigCenterStatus>('/configs/status'),
-  listNamespaces: () => request.get<{ items: ConfigNamespace[] }>('/configs/namespaces'),
+  listNamespaces: async (): Promise<{ items: ConfigNamespace[] }> => {
+    const res = await request.get<{ items?: ConfigNamespace[] | null }>('/configs/namespaces')
+    return { items: Array.isArray(res?.items) ? res.items : [] }
+  },
   createNamespace: (data: { id?: string; name: string }) =>
     request.post<ConfigNamespace>('/configs/namespaces', data),
   updateNamespace: (id: string, data: { name: string }) =>
