@@ -3,8 +3,9 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
 import { useParams } from 'react-router-dom'
 import { z } from 'zod'
-import { Card, Input, Spinner, toast } from '@heliannuuthus/ui'
+import { Card, Input, toast } from '@heliannuuthus/ui'
 import { PageHeader } from '@atlas/shared'
+import { BrandLoader } from '@atlas/ui/brand-loader'
 import { FormActions } from '@/components/forms/FormActions'
 import { FormField } from '@/components/forms/FormField'
 import { useAppNavigate, useDomainId } from '@/contexts/DomainContext'
@@ -100,7 +101,7 @@ export function Edit() {
   if (detailLoading)
     return (
       <div className="flex min-h-56 items-center justify-center">
-        <Spinner className="size-7" />
+        <BrandLoader brand="hermes" size="sm" ariaLabel="正在读取应用信息" />
       </div>
     )
   return (

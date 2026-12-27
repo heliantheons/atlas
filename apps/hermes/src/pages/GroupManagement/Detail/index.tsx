@@ -25,6 +25,7 @@ import {
   toast,
 } from '@heliannuuthus/ui'
 import { PageHeader, formatDateTime, formatRelativeTime, isExpiringSoon } from '@atlas/shared'
+import { BrandLoader } from '@atlas/ui/brand-loader'
 import { CopyableId } from '@atlas/ui/copyable-id'
 import { useAppNavigate } from '@/contexts/DomainContext'
 import { groupApi, relationshipApi } from '@/services'
@@ -145,7 +146,7 @@ export function Detail() {
   if (loading)
     return (
       <div className={styles.loading}>
-        <Spinner className="size-7" />
+        <BrandLoader brand="hermes" size="sm" ariaLabel="正在读取用户组详情" />
       </div>
     )
   if (error || !data)

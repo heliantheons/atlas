@@ -3,6 +3,7 @@ import { useRequest } from 'ahooks'
 import { Boxes, GitBranch, Info, Plus, Share2, ShieldCheck } from 'lucide-react'
 import { useParams } from 'react-router-dom'
 import { Alert, Button, Card, Empty, Spinner, Table, Tabs, Tag } from '@heliannuuthus/ui'
+import { BrandLoader } from '@atlas/ui/brand-loader'
 import { CopyableId } from '@atlas/ui/copyable-id'
 import {
   PageHeader,
@@ -124,7 +125,7 @@ export function Detail() {
   if (loading)
     return (
       <div className={styles.loading}>
-        <Spinner className="size-7" />
+        <BrandLoader brand="hermes" size="sm" ariaLabel="正在读取服务详情" />
       </div>
     )
   if (error || !data)

@@ -6,6 +6,7 @@
   "exports": {
     "./aegis-loader": "./src/AegisLoader/index.tsx",
     "./auth-callback": "./src/AuthCallback/index.tsx",
+    "./brand-loader": "./src/BrandLoader/index.tsx",
     "./user-menu": "./src/UserMenu/index.tsx",
     "./brand-colors": "./src/BrandColors/index.ts",
     "./brand-logo": "./src/BrandLogo/index.tsx",

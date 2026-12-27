@@ -47,6 +47,7 @@ import {
   toast,
 } from '@heliannuuthus/ui'
 import { formatDateTime, resolveBrandLogoUrl } from '@atlas/shared'
+import { BrandLoader } from '@atlas/ui/brand-loader'
 import { CopyableId } from '@atlas/ui/copyable-id'
 import { FormField } from '@/components/forms/FormField'
 import { useAppNavigate, useDomainId } from '@/contexts/DomainContext'
@@ -508,7 +509,7 @@ export function Detail() {
   if (loading)
     return (
       <div className={styles.loading}>
-        <Spinner className="size-7" />
+        <BrandLoader brand="hermes" size="sm" ariaLabel="正在读取应用详情" />
       </div>
     )
   if (error || !data)

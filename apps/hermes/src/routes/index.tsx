@@ -1,6 +1,6 @@
 import { lazy, Suspense, type ReactNode } from 'react'
 import { Routes, Route } from 'react-router-dom'
-import { Spinner } from '@heliannuuthus/ui'
+import { BrandLoader } from '@atlas/ui/brand-loader'
 import { HermesEntryLayout, HermesLayout } from '@/layouts'
 import { AuthCallback } from '@/pages/auth/Callback'
 import { DomainPicker } from '@/pages/DomainPicker'
@@ -33,9 +33,8 @@ function LazyBoundary({ children }: { children: ReactNode }) {
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-56 items-center justify-center" role="status">
-          <Spinner className="size-7" />
-          <span className="sr-only">正在加载管理工作台</span>
+        <div className="flex min-h-56 items-center justify-center">
+          <BrandLoader brand="hermes" size="sm" ariaLabel="正在加载管理工作台" />
         </div>
       }
     >

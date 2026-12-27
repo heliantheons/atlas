@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Alert, Button, Dialog, Empty, Input, Pagination, Spinner, toast } from '@heliannuuthus/ui'
+import { BrandLoader } from '@atlas/ui/brand-loader'
 import { FileCode2, FolderCog, Plus, RefreshCw, Search, SlidersHorizontal } from 'lucide-react'
 import {
   chaosConfigCenterApi,
@@ -507,7 +508,7 @@ export function ConfigCenter() {
         </>
       ) : bootLoading ? (
         <div className={styles.bootState}>
-          <Spinner /> 正在连接配置中心…
+          <BrandLoader brand="chaos" size="sm" label="正在连接配置中心…" />
         </div>
       ) : null}
 

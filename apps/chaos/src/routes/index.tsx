@@ -1,6 +1,6 @@
 import { lazy, Suspense, type ReactNode } from 'react'
 import { Routes, Route, Navigate } from 'react-router-dom'
-import { Spinner } from '@heliannuuthus/ui'
+import { BrandLoader } from '@atlas/ui/brand-loader'
 import { ChaosLayout } from '@/layouts'
 import { AuthCallback } from '@/pages/auth/Callback'
 import styles from './index.module.scss'
@@ -27,9 +27,8 @@ function LazyBoundary({ children }: { children: ReactNode }) {
   return (
     <Suspense
       fallback={
-        <div className={styles.lazyFallback} role="status">
-          <Spinner />
-          <span>正在加载管理工作台…</span>
+        <div className={styles.lazyFallback}>
+          <BrandLoader brand="chaos" size="sm" label="正在加载管理工作台…" />
         </div>
       }
     >

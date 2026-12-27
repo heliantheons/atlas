@@ -17,6 +17,7 @@ import {
   UserRound,
 } from 'lucide-react'
 import { formatDateTime } from '@atlas/shared'
+import { BrandLoader } from '@atlas/ui/brand-loader'
 import { CopyableId } from '@atlas/ui/copyable-id'
 import {
   IDP_CATALOG,
@@ -317,9 +318,8 @@ export function DomainSettings() {
 
   if (loading) {
     return (
-      <div className={styles.state} role="status">
-        <Spinner size="lg" />
-        <span>正在读取工作域配置…</span>
+      <div className={styles.state}>
+        <BrandLoader brand="hermes" size="sm" label="正在读取工作域配置…" />
       </div>
     )
   }
