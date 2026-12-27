@@ -2,10 +2,10 @@ import { useEffect, useRef, type CSSProperties } from 'react'
 import { cn } from '@heliannuuthus/ui'
 import styles from './index.module.scss'
 
-export type AegisLoaderSize = 'sm' | 'md' | 'lg' | number
+export type AegisLoaderSize = 'xs' | 'sm' | 'md' | 'lg' | number
 
 export interface AegisLoaderProps {
-  /** 图标尺寸：sm (48px)、md (60px)、lg (72px) 或自定义像素值 */
+  /** 图标尺寸：xs (32px)、sm (48px)、md (60px)、lg (72px) 或自定义像素值 */
   size?: AegisLoaderSize
   /** 下方状态提示文案（可选） */
   label?: string
@@ -20,7 +20,8 @@ export interface AegisLoaderProps {
   className?: string
 }
 
-const SIZE_MAP: Record<'sm' | 'md' | 'lg', number> = {
+const SIZE_MAP: Record<'xs' | 'sm' | 'md' | 'lg', number> = {
+  xs: 32,
   sm: 48,
   md: 60,
   lg: 72,

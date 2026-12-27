@@ -3,13 +3,15 @@ import { useNavigate } from 'react-router-dom'
 import { Button } from '@heliannuuthus/ui'
 import { AlertTriangle, Home, RefreshCw } from 'lucide-react'
 import { useAuthCallback } from '@atlas/shared'
-import { AegisLoader } from '../AegisLoader'
+import { BrandLoader, type BrandLoaderBrand } from '../BrandLoader'
 import styles from './index.module.scss'
 
 export interface AuthCallbackPageProps {
+  /** 当前应用品牌（决定过渡态展示对应系统的品牌 loading 动效，默认 'aegis'） */
+  brand?: BrandLoaderBrand
   /** 登录成功后当无 returnTo 时的默认跳转路径 */
   defaultPath?: string
-  /** 可选覆盖 AegisLoader 品牌色（默认保持 Aegis 克莱因蓝与 Pallas 连续） */
+  /** 可选覆盖当前品牌的默认颜色 */
   loaderColor?: string
 }
 
@@ -68,10 +70,14 @@ function describeCallbackError(raw: string): ParsedCallbackError {
 
 /**
  * Atlas 统一的 OAuth 2.1 回调过渡页：
- * - 加载态仅展示 Aegis 液态盾动效（与 Pallas 无缝衔接），超过 1.2s 才淡入轻提示，避免快跳转闪烁文案；
+ * - 加载态展示当前应用专属的品牌 loading 动效，超过 1.2s 才淡入轻提示，避免快跳转闪烁文案；
  * - 不可自愈的异常态提供清晰中文原因、技术摘要与一键重登。
  */
-export function AuthCallbackPage({ defaultPath = '/', loaderColor }: AuthCallbackPageProps) {
+export function AuthCallbackPage({
+  brand = 'aegis',
+  defaultPath = '/',
+  loaderColor,
+}: AuthCallbackPageProps) {
   const navigate = useNavigate()
   const { processing, error, retry } = useAuthCallback({ defaultPath })
   const [showSlowHint, setShowSlowHint] = useState(false)
@@ -88,7 +94,8 @@ export function AuthCallbackPage({ defaultPath = '/', loaderColor }: AuthCallbac
   if (processing) {
     return (
       <main className={styles.stage}>
-        <AegisLoader
+        <BrandLoader
+          brand={brand}
           size="md"
           color={loaderColor}
           label={showSlowHint ? '正在同步登录状态…' : undefined}

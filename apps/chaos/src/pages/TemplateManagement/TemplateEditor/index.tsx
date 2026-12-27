@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Button, Input, Spinner, Switch } from '@heliannuuthus/ui'
+import { BrandLoader } from '@atlas/ui/brand-loader'
 import { ArrowLeft, Braces, CheckCircle2, Code2, Save } from 'lucide-react'
 import type { EmailTemplate, TemplateCreateRequest, TemplateUpdateRequest } from '@/services'
 import styles from './index.module.scss'
@@ -124,7 +125,7 @@ export function TemplateEditor({
   if (loading) {
     return (
       <div className={styles.loading}>
-        <Spinner size="lg" /> 正在读取模板…
+        <BrandLoader brand="chaos" size="sm" label="正在读取模板…" />
       </div>
     )
   }

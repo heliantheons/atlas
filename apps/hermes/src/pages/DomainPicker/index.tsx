@@ -11,7 +11,8 @@ import {
   Trash2,
 } from 'lucide-react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { Alert, Button, Dialog, DropdownMenu, Empty, Spinner, toast } from '@heliannuuthus/ui'
+import { Alert, Button, Dialog, DropdownMenu, Empty, toast } from '@heliannuuthus/ui'
+import { BrandLoader } from '@atlas/ui/brand-loader'
 import { CopyableId } from '@atlas/ui/copyable-id'
 import { DomainDialog, type DomainDialogState } from '@/components/DomainSwitcher/DomainDialog'
 import { getIdpTypeLabel } from '@/constants/idp'
@@ -94,9 +95,8 @@ export function DomainPicker() {
           }
         />
       ) : loading ? (
-        <div className={styles.loading} role="status">
-          <Spinner />
-          <span>正在加载工作域…</span>
+        <div className={styles.loading}>
+          <BrandLoader brand="hermes" size="sm" label="正在加载工作域…" />
         </div>
       ) : domains.length ? (
         <div className={styles.domainGrid}>

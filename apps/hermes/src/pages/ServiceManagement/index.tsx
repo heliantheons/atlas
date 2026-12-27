@@ -1,6 +1,6 @@
 import { lazy, Suspense } from 'react'
 import { Routes, Route } from 'react-router-dom'
-import { Spinner } from '@heliannuuthus/ui'
+import { BrandLoader } from '@atlas/ui/brand-loader'
 import { List } from './List'
 import { Create } from './Create'
 import { Detail } from './Detail'
@@ -25,7 +25,7 @@ export function ServiceManagement() {
           <Suspense
             fallback={
               <div className="flex min-h-56 items-center justify-center">
-                <Spinner className="size-7" />
+                <BrandLoader brand="hermes" size="sm" ariaLabel="正在加载关系管理" />
               </div>
             }
           >

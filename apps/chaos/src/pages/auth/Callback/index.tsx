@@ -1,5 +1,5 @@
 import { AuthCallbackPage } from '@atlas/ui/auth-callback'
 
 export function AuthCallback() {
-  return <AuthCallbackPage defaultPath="/dashboard" />
+  return <AuthCallbackPage brand="chaos" defaultPath="/dashboard" />
 }

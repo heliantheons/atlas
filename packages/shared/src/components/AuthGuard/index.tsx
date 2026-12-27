@@ -6,7 +6,7 @@ import styles from './index.module.scss'
 
 interface AuthGuardProps {
   children: ReactNode
-  /** 自定义认证检查 / 跳转过渡动效（推荐使用 @atlas/ui/aegis-loader 的 AegisLoader） */
+  /** 自定义认证检查 / 跳转过渡动效（推荐使用 @atlas/ui/brand-loader 的 BrandLoader） */
   loadingFallback?: ReactNode
 }
 

@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { useRequest } from 'ahooks'
 import { Button, Dialog, Empty, Spinner, Tag, toast } from '@heliannuuthus/ui'
 import { ArrowLeft, Clock3, Code2, Edit3, Eye, Mail } from 'lucide-react'
+import { BrandLoader } from '@atlas/ui/brand-loader'
 import { CopyableId } from '@atlas/ui/copyable-id'
 import { chaosTemplateApi } from '@/services'
 import styles from './index.module.scss'
@@ -52,7 +53,7 @@ export function Detail() {
   if (loading)
     return (
       <div className={styles.state}>
-        <Spinner size="lg" /> 正在读取模板…
+        <BrandLoader brand="chaos" size="sm" label="正在读取模板…" />
       </div>
     )
   if (error || !data) {

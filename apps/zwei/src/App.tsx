@@ -1,6 +1,6 @@
 import { BrowserRouter } from 'react-router-dom'
 import { AuthGuard, AuthProvider, ErrorBoundary } from '@atlas/shared'
-import { AegisLoader } from '@atlas/ui/aegis-loader'
+import { BrandLoader } from '@atlas/ui/brand-loader'
 import { AppRoutes } from './routes'
 
 function App() {
@@ -8,7 +8,7 @@ function App() {
     <BrowserRouter>
       <ErrorBoundary>
         <AuthProvider>
-          <AuthGuard loadingFallback={<AegisLoader />}>
+          <AuthGuard loadingFallback={<BrandLoader brand="zwei" />}>
             <AppRoutes />
           </AuthGuard>
         </AuthProvider>
