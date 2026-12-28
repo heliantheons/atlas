@@ -6,7 +6,7 @@ import { getAuth } from '../config/auth'
 
 const serviceAudienceMap: Record<string, string> = {
   hermes: 'hermes',
-  zwei: 'zwei',
+  zwei: 'ambrosia',
   chaos: 'chaos',
 }
 

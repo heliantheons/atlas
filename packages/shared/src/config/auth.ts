@@ -30,7 +30,7 @@ export type AudienceConfig = Record<string, { scope?: string }>
 
 const allAudiences: AudienceConfig = {
   hermes: { scope: defaultScopeString },
-  zwei: { scope: defaultScopeString },
+  ambrosia: { scope: defaultScopeString },
   chaos: { scope: defaultScopeString },
 }
 
