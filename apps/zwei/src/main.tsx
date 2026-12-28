@@ -8,7 +8,7 @@ import '@atlas/shared/styles/workbench.scss'
 import App from './App'
 import './index.scss'
 
-configureAudiences({ zwei: { scope: defaultScopeString } })
+configureAudiences({ ambrosia: { scope: defaultScopeString } })
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
