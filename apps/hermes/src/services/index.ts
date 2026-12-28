@@ -134,7 +134,7 @@ export const applicationApi = {
   getDetail: (domainId: string, appId: string) =>
     request.get<Application>(`/domains/${domainId}/applications/${appId}`),
   create: (domainId: string, data: Omit<ApplicationCreateRequest, 'domain_id'>) =>
-    request.post<Application>(`/domains/${domainId}/applications`, data),
+    request.post<Application>(`/domains/${domainId}/applications`, data, { skipErrorToast: true }),
   update: (domainId: string, appId: string, data: ApplicationUpdateRequest) =>
     request.patch(`/domains/${domainId}/applications/${appId}`, data),
   /** 该应用在各服务下被授予的权限（按服务聚合） */
@@ -146,7 +146,8 @@ export const applicationApi = {
     request.delete(`/domains/${domainId}/applications/${appId}`),
   getSecret: (domainId: string, appId: string) =>
     request.get<ApplicationSecret>(
-      `/domains/${domainId}/applications/${appId}/secrets/client-secret`
+      `/domains/${domainId}/applications/${appId}/secrets/client-secret`,
+      { skipErrorToast: true }
     ),
   getIDPConfigs: (domainId: string, appId: string) =>
     request.get<ApplicationIDPConfig[]>(`/domains/${domainId}/applications/${appId}/idp-configs`),

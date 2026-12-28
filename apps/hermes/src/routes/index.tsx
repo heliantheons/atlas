@@ -1,10 +1,9 @@
 import { lazy, Suspense, type ReactNode } from 'react'
-import { Routes, Route } from 'react-router-dom'
+import { Navigate, Route, Routes } from 'react-router-dom'
 import { BrandLoader } from '@atlas/ui/brand-loader'
 import { HermesEntryLayout, HermesLayout } from '@/layouts'
 import { AuthCallback } from '@/pages/auth/Callback'
 import { DomainPicker } from '@/pages/DomainPicker'
-import { Dashboard } from '@/pages/Dashboard'
 import { CapabilityPreview } from '@/pages/CapabilityPreview'
 import { NotFound } from '@/pages/NotFound'
 
@@ -51,7 +50,7 @@ export function AppRoutes() {
         <Route index element={<DomainPicker />} />
       </Route>
       <Route path="/d/:domainId" element={<HermesLayout />}>
-        <Route index element={<Dashboard />} />
+        <Route index element={<Navigate to="applications" replace />} />
         <Route
           path="services/*"
           element={

@@ -1,8 +1,15 @@
 import { toast } from 'sonner'
-import type { AxiosInstance, AxiosResponse, AxiosError, InternalAxiosRequestConfig } from 'axios'
+import type {
+  AxiosError,
+  AxiosInstance,
+  AxiosRequestConfig,
+  AxiosResponse,
+  InternalAxiosRequestConfig,
+} from 'axios'
 import axios from 'axios'
 import { getServiceUrl, apiEndpoints, type ServiceName } from '../config/env'
 import { getAuth } from '../config/auth'
+import { ApiError } from './error'
 
 const serviceAudienceMap: Record<string, string> = {
   hermes: 'hermes',
@@ -10,14 +17,20 @@ const serviceAudienceMap: Record<string, string> = {
   chaos: 'chaos',
 }
 
+export interface ServiceRequestConfig extends AxiosRequestConfig {
+  skipErrorToast?: boolean
+}
+
 interface RetryableRequestConfig extends InternalAxiosRequestConfig {
   _retried?: boolean
   _audience?: string
+  skipErrorToast?: boolean
 }
 
 export interface ApiResponse<T = unknown> {
   code?: number
   message?: string
+  error?: string
   data?: T
   [key: string]: unknown
 }
@@ -101,59 +114,55 @@ function createResponseErrorHandler(instance: AxiosInstance, defaultAudience?: s
         return Promise.reject(new Error('登录已过期，请重新登录'))
       }
 
+      const serverMessage = data?.message || data?.error
       let errorMsg = '请求失败'
 
       switch (status) {
         case 401:
           // 已在上面刷新过一次 token 仍返回 401，说明是服务端验签或权限拒绝而非会话过期；
           // 不再调用 logout()，避免触发 AuthGuard 静默重登导致 /api/token 死循环。
-          errorMsg = data?.message || '令牌校验未通过，请稍后重试'
+          errorMsg = serverMessage || '令牌校验未通过，请稍后重试'
           break
         case 403:
-          errorMsg = '拒绝访问'
+          errorMsg = serverMessage || '拒绝访问'
           break
         case 404:
-          errorMsg = '请求地址不存在'
+          errorMsg = serverMessage || '请求地址不存在'
           break
         case 500:
-          errorMsg = '服务器内部错误'
+          errorMsg = serverMessage || '服务器内部错误'
           break
         default:
-          errorMsg = data?.message || `请求失败 (${status})`
+          errorMsg = serverMessage || `请求失败 (${status})`
       }
 
-      toast.error(errorMsg)
-      return Promise.reject(new Error(errorMsg))
+      if (!originalConfig?.skipErrorToast) {
+        toast.error(errorMsg)
+      }
+      return Promise.reject(new ApiError(errorMsg, data?.code, status))
     }
 
+    const originalConfig = error.config as RetryableRequestConfig | undefined
     if (error.request) {
-      toast.error('网络错误，请检查网络连接')
+      if (!originalConfig?.skipErrorToast) {
+        toast.error('网络错误，请检查网络连接')
+      }
       return Promise.reject(new Error('网络错误'))
     }
 
-    toast.error('请求失败，请稍后重试')
+    if (!originalConfig?.skipErrorToast) {
+      toast.error('请求失败，请稍后重试')
+    }
     return Promise.reject(error)
   }
 }
 
 export interface ServiceRequest {
-  get<T = unknown>(url: string, config?: import('axios').AxiosRequestConfig): Promise<T>
-  post<T = unknown>(
-    url: string,
-    data?: unknown,
-    config?: import('axios').AxiosRequestConfig
-  ): Promise<T>
-  put<T = unknown>(
-    url: string,
-    data?: unknown,
-    config?: import('axios').AxiosRequestConfig
-  ): Promise<T>
-  patch<T = unknown>(
-    url: string,
-    data?: unknown,
-    config?: import('axios').AxiosRequestConfig
-  ): Promise<T>
-  delete<T = unknown>(url: string, config?: import('axios').AxiosRequestConfig): Promise<T>
+  get<T = unknown>(url: string, config?: ServiceRequestConfig): Promise<T>
+  post<T = unknown>(url: string, data?: unknown, config?: ServiceRequestConfig): Promise<T>
+  put<T = unknown>(url: string, data?: unknown, config?: ServiceRequestConfig): Promise<T>
+  patch<T = unknown>(url: string, data?: unknown, config?: ServiceRequestConfig): Promise<T>
+  delete<T = unknown>(url: string, config?: ServiceRequestConfig): Promise<T>
 }
 
 export function createServiceRequest(service: ServiceName): ServiceRequest {

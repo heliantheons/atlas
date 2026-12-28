@@ -10,7 +10,7 @@ import {
   ShieldCheck,
   Trash2,
 } from 'lucide-react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Alert, Button, Dialog, DropdownMenu, Empty, toast } from '@heliannuuthus/ui'
 import { BrandLoader } from '@atlas/ui/brand-loader'
 import { CopyableId } from '@atlas/ui/copyable-id'
@@ -51,9 +51,13 @@ export function DomainPicker() {
     ? (requestedSection as keyof typeof sectionLabels)
     : undefined
 
-  const openDomain = (domain: Domain) => {
+  const getDomainPath = (domain: Domain) => {
     const basePath = `/d/${encodeURIComponent(domain.domain_id)}`
-    navigate(nextSection ? `${basePath}/${nextSection}` : basePath)
+    return `${basePath}/${nextSection ?? 'applications'}`
+  }
+
+  const openDomain = (domain: Domain) => {
+    navigate(getDomainPath(domain))
   }
 
   const deleteDomain = async () => {
@@ -100,78 +104,83 @@ export function DomainPicker() {
         </div>
       ) : domains.length ? (
         <div className={styles.domainGrid}>
-          {domains.map(domain => (
-            <article key={domain.domain_id} className={styles.domainCard}>
-              <div className={styles.cardTop}>
-                <span className={styles.domainIcon}>
-                  <Layers3 aria-hidden="true" />
-                </span>
-                <DropdownMenu
-                  align="end"
-                  trigger={
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-sm"
-                      className={styles.manageTrigger}
-                      aria-label={`管理工作域 ${domain.name || domain.domain_id}`}
-                    >
-                      <Settings aria-hidden="true" />
-                    </Button>
-                  }
-                  items={[
-                    {
-                      label: '编辑基本信息',
-                      icon: <Pencil aria-hidden="true" />,
-                      onSelect: () => setDialogState({ mode: 'edit', domain }),
-                    },
-                    {
-                      label: '域与身份源设置',
-                      icon: <ShieldCheck aria-hidden="true" />,
-                      onSelect: () =>
-                        navigate(`/d/${encodeURIComponent(domain.domain_id)}/settings`),
-                    },
-                    { type: 'separator' },
-                    {
-                      label: '删除工作域',
-                      icon: <Trash2 aria-hidden="true" />,
-                      destructive: true,
-                      onSelect: () => setPendingDelete(domain),
-                    },
-                  ]}
-                />
-              </div>
-              <div className={styles.cardBody}>
-                <div className={styles.identityRow}>
-                  <button
-                    type="button"
-                    className={styles.domainTitle}
-                    onClick={() => openDomain(domain)}
-                  >
-                    {domain.name || domain.domain_id}
-                  </button>
-                  <CopyableId value={domain.domain_id} label="域 ID" />
+          {domains.map(domain => {
+            const domainPath = getDomainPath(domain)
+            return (
+              <article key={domain.domain_id} className={styles.domainCard}>
+                <div className={styles.cardTop}>
+                  <span className={styles.domainIcon}>
+                    <Layers3 aria-hidden="true" />
+                  </span>
+                  <div className={styles.cardActions}>
+                    <DropdownMenu
+                      align="end"
+                      trigger={
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-sm"
+                          className={styles.manageTrigger}
+                          aria-label={`管理工作域 ${domain.name || domain.domain_id}`}
+                        >
+                          <Settings aria-hidden="true" />
+                        </Button>
+                      }
+                      items={[
+                        {
+                          label: '编辑基本信息',
+                          icon: <Pencil aria-hidden="true" />,
+                          onSelect: () => setDialogState({ mode: 'edit', domain }),
+                        },
+                        {
+                          label: '域与身份源设置',
+                          icon: <ShieldCheck aria-hidden="true" />,
+                          onSelect: () =>
+                            navigate(`/d/${encodeURIComponent(domain.domain_id)}/settings`),
+                        },
+                        { type: 'separator' },
+                        {
+                          label: '删除工作域',
+                          icon: <Trash2 aria-hidden="true" />,
+                          destructive: true,
+                          onSelect: () => setPendingDelete(domain),
+                        },
+                      ]}
+                    />
+                  </div>
                 </div>
-                <p className={styles.description}>{domain.description || '暂未添加工作域说明'}</p>
-                <div className={styles.idpSection} aria-label="已配置身份源">
-                  <span className={styles.idpLabel}>已配置身份源</span>
-                  {(idpsByDomain[domain.domain_id] ?? []).length > 0 ? (
-                    <ul className={styles.idpList}>
-                      {(idpsByDomain[domain.domain_id] ?? []).map(config => (
-                        <li key={config.idp_type}>{getIdpTypeLabel(config.idp_type)}</li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <span className={styles.idpEmpty}>暂未配置</span>
-                  )}
+                <div className={styles.cardBody}>
+                  <div className={styles.identityRow}>
+                    <Link to={domainPath} className={styles.domainTitle}>
+                      {domain.name || domain.domain_id}
+                    </Link>
+                    <CopyableId
+                      value={domain.domain_id}
+                      label="域 ID"
+                      className={styles.domainId}
+                    />
+                  </div>
+                  <p className={styles.description}>{domain.description || '暂未添加工作域说明'}</p>
+                  <div className={styles.idpSection} aria-label="已配置身份源">
+                    <span className={styles.idpLabel}>已配置身份源</span>
+                    {(idpsByDomain[domain.domain_id] ?? []).length > 0 ? (
+                      <ul className={styles.idpList}>
+                        {(idpsByDomain[domain.domain_id] ?? []).map(config => (
+                          <li key={config.idp_type}>{getIdpTypeLabel(config.idp_type)}</li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <span className={styles.idpEmpty}>暂未配置</span>
+                    )}
+                  </div>
+                  <div className={styles.enter} aria-hidden="true">
+                    <span>{nextSection ? `前往${sectionLabels[nextSection]}` : '进入工作域'}</span>
+                    <ArrowRight aria-hidden="true" />
+                  </div>
                 </div>
-                <button type="button" className={styles.enter} onClick={() => openDomain(domain)}>
-                  {nextSection ? `前往${sectionLabels[nextSection]}` : '进入工作域'}
-                  <ArrowRight aria-hidden="true" />
-                </button>
-              </div>
-            </article>
-          ))}
+              </article>
+            )
+          })}
         </div>
       ) : (
         <Empty

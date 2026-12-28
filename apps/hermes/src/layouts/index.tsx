@@ -3,7 +3,6 @@ import { Link, NavLink, Navigate, Outlet, useParams } from 'react-router-dom'
 import { Button, Drawer, cn } from '@heliannuuthus/ui'
 import {
   AppWindow,
-  Gauge,
   Menu,
   ScrollText,
   Search,
@@ -30,7 +29,6 @@ interface HermesNavItem {
 
 function buildNav(base: string): HermesNavItem[] {
   return [
-    { label: '域概览', path: base, icon: <Gauge />, end: true },
     { label: '应用', path: `${base}/applications`, icon: <AppWindow />, section: '资源管理' },
     { label: '服务', path: `${base}/services`, icon: <Server /> },
     { label: '用户组', path: `${base}/groups`, icon: <Users /> },
@@ -132,7 +130,9 @@ export function HermesLayout() {
           {mobileOpen ? <div className={styles.mobileNavigation}>{sidebarContent}</div> : null}
         </Drawer>
         <main id="hermes-main" className={styles.main} tabIndex={-1}>
-          <Outlet />
+          <div className={styles.mainInner}>
+            <Outlet />
+          </div>
         </main>
       </div>
     </DomainContext.Provider>

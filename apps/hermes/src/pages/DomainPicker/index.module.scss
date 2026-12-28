@@ -33,6 +33,8 @@
 }
 
 .domainCard {
+  position: relative;
+  isolation: isolate;
   display: flex;
   flex-direction: column;
   border: 1px solid var(--atlas-border);
@@ -41,16 +43,34 @@
   color: var(--atlas-ink);
   transition:
     border-color 150ms ease,
-    box-shadow 150ms ease;
+    box-shadow 150ms ease,
+    transform 150ms ease;
 
   &:hover {
-    border-color: color-mix(in srgb, var(--atlas-primary) 30%, var(--atlas-border));
-    box-shadow: 0 10px 28px -18px rgb(32 38 49 / 20%);
+    border-color: color-mix(in srgb, var(--atlas-primary) 34%, var(--atlas-border));
+    box-shadow: 0 10px 28px -16px rgb(32 38 49 / 18%);
   }
 
-  &:has(.cardBody:focus-visible) {
+  &:has(.domainTitle:hover) {
+    transform: translateY(-1px);
+
+    .domainTitle,
+    .enter {
+      color: var(--atlas-primary);
+    }
+
+    .enter svg {
+      transform: translateX(3px);
+    }
+  }
+
+  &:has(.domainTitle:active) {
+    transform: translateY(0);
+  }
+
+  &:has(.domainTitle:focus-visible) {
     outline: 2px solid var(--ring);
-    outline-offset: 2px;
+    outline-offset: 3px;
   }
 }
 
@@ -60,6 +80,11 @@
   justify-content: space-between;
   gap: 12px;
   padding: 20px 20px 0 24px;
+}
+
+.cardActions {
+  position: relative;
+  z-index: 1;
 }
 
 .domainIcon {
@@ -105,25 +130,29 @@
 }
 
 .domainTitle {
-  padding: 0;
-  border: 0;
-  background: transparent;
   color: var(--atlas-ink);
   font-size: 15px;
   font-weight: 550;
   text-align: left;
+  text-decoration: none;
   cursor: pointer;
   transition: color 140ms ease;
 
-  &:hover {
-    color: var(--atlas-primary);
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
   }
 
   &:focus-visible {
-    border-radius: 4px;
-    outline: 2px solid var(--ring);
-    outline-offset: 2px;
+    outline: none;
   }
+}
+
+.domainId {
+  position: relative;
+  z-index: 1;
 }
 
 .description {
@@ -149,7 +178,9 @@
 .idpList {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 6px;
+  min-height: 24px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -165,6 +196,9 @@
 }
 
 .idpEmpty {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
   color: var(--atlas-muted);
   font-size: 11px;
 }
@@ -176,28 +210,11 @@
   width: 100%;
   margin-top: 20px;
   padding: 16px 0 0;
-  border: 0;
   border-top: 1px solid var(--atlas-border);
-  background: transparent;
   color: var(--secondary-foreground);
   font-size: 12px;
   font-weight: 500;
-  cursor: pointer;
   transition: color 150ms ease;
-
-  &:hover {
-    color: var(--atlas-primary);
-
-    svg {
-      transform: translateX(3px);
-    }
-  }
-
-  &:focus-visible {
-    border-radius: 4px;
-    outline: 2px solid var(--ring);
-    outline-offset: 2px;
-  }
 
   svg {
     width: 14px;
@@ -246,9 +263,15 @@
 
 @media (prefers-reduced-motion: reduce) {
   .domainCard,
+  .domainTitle,
   .enter,
   .enter svg {
     transition: none;
+  }
+
+  .domainCard:has(.domainTitle:hover),
+  .domainCard:has(.domainTitle:hover) .enter svg {
+    transform: none;
   }
 
   .spinner {
