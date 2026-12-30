@@ -63,11 +63,21 @@
   display: grid;
   gap: 0.8rem;
 }
-.fields label > span {
+.fields label > span,
+.channelPicker > span {
   display: block;
   margin-bottom: 0.35rem;
   font-size: 0.68rem;
   font-weight: 650;
+}
+.channelTags,
+.channelOptions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+.channelTags {
+  margin-top: 0.35rem;
 }
 .codeInput {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
