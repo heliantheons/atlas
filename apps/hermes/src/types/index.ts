@@ -38,6 +38,7 @@ export type RateLimits = Record<string, number>
 export interface ServiceChallengeSetting {
   service_id: string
   type: string
+  channel_types: string[]
   expires_in: number
   limits?: RateLimits
   created_at: string
@@ -46,11 +47,13 @@ export interface ServiceChallengeSetting {
 
 export interface ServiceChallengeSettingCreateRequest {
   type: string
+  channel_types: string[]
   expires_in: number
   limits: RateLimits
 }
 
 export interface ServiceChallengeSettingUpdateRequest {
+  channel_types?: string[]
   expires_in?: number
   limits?: RateLimits
 }

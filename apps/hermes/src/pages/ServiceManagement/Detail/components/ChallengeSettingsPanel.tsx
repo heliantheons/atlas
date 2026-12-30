@@ -7,12 +7,29 @@ import { serviceApi } from '@/services'
 import type { ServiceChallengeSetting } from '@/types'
 import styles from './ChallengeSettingsPanel.module.scss'
 
+const CHANNEL_TYPE_OPTIONS = [
+  'email-code',
+  'sms-code',
+  'totp',
+  'webauthn',
+  'telegram-code',
+  'wxmp',
+  'ttmp',
+  'almp',
+] as const
+
 interface Draft {
   type: string
+  channel_types: string[]
   expires_in: string
   limits: string
 }
-const emptyDraft: Draft = { type: '', expires_in: '300', limits: '{}' }
+const emptyDraft: Draft = {
+  type: '',
+  channel_types: [],
+  expires_in: '300',
+  limits: '{}',
+}
 
 export function ChallengeSettingsPanel({
   domainId,
@@ -40,6 +57,7 @@ export function ChallengeSettingsPanel({
       setting
         ? {
             type: setting.type,
+            channel_types: [...(setting.channel_types ?? [])],
             expires_in: String(setting.expires_in),
             limits: JSON.stringify(setting.limits ?? {}, null, 2),
           }
@@ -47,8 +65,25 @@ export function ChallengeSettingsPanel({
     )
   }
 
+  const toggleChannelType = (channelType: string) => {
+    setDraft(current => {
+      if (!current) return current
+      const exists = current.channel_types.includes(channelType)
+      return {
+        ...current,
+        channel_types: exists
+          ? current.channel_types.filter(item => item !== channelType)
+          : [...current.channel_types, channelType],
+      }
+    })
+  }
+
   const save = async () => {
     if (!draft?.type.trim()) return
+    if (draft.channel_types.length === 0) {
+      toast.error('至少选择一种允许的验证方式')
+      return
+    }
     let limits: Record<string, number>
     try {
       const parsed = JSON.parse(draft.limits || '{}') as unknown
@@ -66,7 +101,11 @@ export function ChallengeSettingsPanel({
     }
     setSaving(true)
     try {
-      const body = { expires_in: Number(draft.expires_in) || 0, limits }
+      const body = {
+        channel_types: draft.channel_types,
+        expires_in: Number(draft.expires_in) || 0,
+        limits,
+      }
       if (editing) await serviceApi.updateChallengeSetting(domainId, serviceId, editing.type, body)
       else
         await serviceApi.createChallengeSetting(domainId, serviceId, {
@@ -140,6 +179,11 @@ export function ChallengeSettingsPanel({
               <div>
                 <strong>{setting.type}</strong>
                 <CopyableId value={setting.service_id} label="服务 ID" />
+                <div className={styles.channelTags}>
+                  {(setting.channel_types ?? []).map(channelType => (
+                    <Tag key={channelType}>{channelType}</Tag>
+                  ))}
+                </div>
               </div>
               <Tag type="info">{setting.expires_in}s</Tag>
               <pre>{JSON.stringify(setting.limits ?? {})}</pre>
@@ -180,7 +224,10 @@ export function ChallengeSettingsPanel({
             <Button variant="outline" onClick={() => setDraft(null)}>
               取消
             </Button>
-            <Button disabled={saving || !draft?.type} onClick={() => void save()}>
+            <Button
+              disabled={saving || !draft?.type || draft.channel_types.length === 0}
+              onClick={() => void save()}
+            >
               {saving ? <Spinner /> : null} 保存
             </Button>
           </>
@@ -194,9 +241,28 @@ export function ChallengeSettingsPanel({
                 value={draft.type}
                 disabled={Boolean(editing)}
                 onChange={event => setDraft({ ...draft, type: event.target.value })}
-                placeholder="otp"
+                placeholder="staff:reset"
               />
             </label>
+            <div className={styles.channelPicker}>
+              <span>允许的验证方式（channel_types）</span>
+              <div className={styles.channelOptions}>
+                {CHANNEL_TYPE_OPTIONS.map(channelType => {
+                  const selected = draft.channel_types.includes(channelType)
+                  return (
+                    <Button
+                      key={channelType}
+                      type="button"
+                      size="sm"
+                      variant={selected ? 'default' : 'outline'}
+                      onClick={() => toggleChannelType(channelType)}
+                    >
+                      {channelType}
+                    </Button>
+                  )
+                })}
+              </div>
+            </div>
             <label>
               <span>有效期（秒）</span>
               <Input
