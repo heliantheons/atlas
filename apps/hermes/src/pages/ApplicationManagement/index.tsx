@@ -1,16 +1,14 @@
-import { Routes, Route } from 'react-router-dom'
+import { Navigate, Route, Routes } from 'react-router-dom'
 import { List } from './List'
-import { Create } from './Create'
 import { Detail } from './Detail'
-import { Edit } from './Edit'
 
 export function ApplicationManagement() {
   return (
     <Routes>
       <Route index element={<List />} />
-      <Route path="create" element={<Create />} />
+      <Route path="create" element={<Navigate to=".." replace />} />
       <Route path=":appId" element={<Detail />} />
-      <Route path=":appId/edit" element={<Edit />} />
+      <Route path=":appId/edit" element={<Navigate to=".." relative="path" replace />} />
     </Routes>
   )
 }

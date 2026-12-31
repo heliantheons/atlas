@@ -1,74 +1,87 @@
-@use '@atlas/shared/styles/variables.scss' as *;
-
 .container {
   width: 100%;
-  min-height: 100%;
 }
 
 .loading {
   display: flex;
-  justify-content: center;
   align-items: center;
-  min-height: 480px;
+  justify-content: center;
+  min-height: 420px;
 }
-
-// ── Page Header ──
 
 .pageHeader {
   display: flex;
-  align-items: flex-start;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
-  gap: 24px;
-  margin-bottom: 28px;
-
-  @media (max-width: 768px) {
-    flex-direction: column;
-    gap: 16px;
-  }
+  gap: 20px 32px;
+  margin-bottom: 20px;
+  padding: 20px 24px;
+  border: 1px solid var(--atlas-border);
+  border-radius: calc(var(--radius) * 2.6);
+  background: var(--atlas-surface);
 }
 
-.pageHeaderLeft {
+.headerLead {
   display: flex;
-  flex-direction: column;
-  gap: 14px;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 28px;
   min-width: 0;
-  flex: 1;
 }
 
-.pageTitle {
+.pageHero {
   display: flex;
   align-items: center;
   gap: 16px;
+  min-width: 0;
 }
 
-.pageTitleAvatar {
-  flex-shrink: 0;
-  background: $hermes-50;
-  color: $brand-hermes;
-  font-size: 22px;
-  box-shadow: $shadow-xs;
+.appLogo {
+  display: grid;
+  flex: 0 0 auto;
+  width: 56px;
+  height: 56px;
+  padding: 7px;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid var(--atlas-border);
+  border-radius: calc(var(--radius) * 1.4);
+  background: var(--atlas-canvas);
+  color: var(--atlas-primary);
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  svg {
+    width: 24px;
+    height: 24px;
+  }
 }
 
 .pageTitleText {
+  display: grid;
+  gap: 6px;
   min-width: 0;
 
   h1 {
-    font-size: 26px;
-    font-weight: 700;
-    color: $text-primary;
     margin: 0;
+    color: var(--atlas-ink);
+    font-size: 22px;
+    font-weight: 600;
     letter-spacing: -0.03em;
     line-height: 1.25;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
 
   p {
-    font-size: 14px;
-    color: $text-tertiary;
-    margin: 4px 0 0;
-    line-height: 1.6;
+    margin: 0;
+    color: var(--atlas-muted);
+    font-size: 13px;
+    line-height: 1.5;
   }
 }
 
@@ -79,335 +92,679 @@
   gap: 10px;
 }
 
-.pageMetaLine {
+.headerTimestamps {
+  flex: 0 0 auto;
+}
+
+.metaGroup {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+
+.credentialRow,
+.metaRow {
+  display: grid;
+  align-items: center;
+  gap: 10px;
+  min-height: 26px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+
+  dt {
+    color: var(--atlas-muted);
+    white-space: nowrap;
+  }
+
+  dd {
+    display: flex;
+    align-items: center;
+    margin: 0;
+    color: var(--secondary-foreground);
+    white-space: nowrap;
+  }
+}
+
+.credentialRow {
+  grid-template-columns: 78px auto;
+}
+
+.metaRow {
+  grid-template-columns: 44px auto;
+}
+
+.metaDivider {
+  width: 1px;
+  height: 44px;
+  background: var(--atlas-border);
+}
+
+.workspaceCard {
+  overflow: hidden;
+  border: 1px solid var(--atlas-border);
+  border-radius: calc(var(--radius) * 2.6);
+  background: var(--atlas-surface);
+}
+
+.workspaceHeader {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--atlas-border);
+}
+
+.workspaceBody {
+  padding: 24px;
+}
+
+.segmentIndicator {
+  background: var(--atlas-surface);
+}
+
+.sections {
+  display: grid;
+  gap: 20px;
+}
+
+.section {
+  overflow: hidden;
+  border: 1px solid var(--atlas-border);
+  border-radius: calc(var(--radius) * 1.4);
+  background: var(--atlas-surface);
+}
+
+.sectionHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--atlas-border);
+  background: color-mix(in srgb, var(--atlas-canvas) 55%, var(--atlas-surface));
+}
+
+.sectionTitle {
+  margin: 0;
+  color: var(--atlas-ink);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+.panelActions {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.authContent {
+  display: grid;
   gap: 14px;
-  margin-top: 6px;
+}
+
+.tabHint {
+  margin: 0 0 14px;
   color: var(--atlas-muted);
   font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
 
-.pageHeaderRight {
-  flex-shrink: 0;
-  padding-top: 40px;
+.authContent .tabHint {
+  margin-bottom: 0;
 }
 
-// ── Main Content & Tabs ──
-
-.mainContent {
-  background: $bg-elevated;
-  border: 1px solid $border-color;
-  border-radius: $radius-xl;
-  min-height: 420px;
-  box-shadow: $shadow-xs;
+.basicLayout {
+  display: grid;
+  grid-template-columns: 128px minmax(0, 1fr);
+  align-items: start;
+  gap: 24px 32px;
+  padding: 22px 24px 24px;
 }
 
-.tabs {
-  :global {
+.logoPickerColumn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding-top: 2px;
+}
+
+.logoTile {
+  position: relative;
+  display: grid;
+  width: 108px;
+  height: 108px;
+  padding: 14px;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid var(--atlas-border);
+  border-radius: calc(var(--radius) * 1.6);
+  background: var(--atlas-canvas);
+  color: var(--atlas-primary);
+  cursor: pointer;
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  &:hover {
+    border-color: color-mix(in srgb, var(--atlas-primary) 40%, var(--atlas-border));
+    box-shadow: 0 8px 20px -14px rgb(32 38 49 / 24%);
+
+    .logoScrim {
+      opacity: 1;
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
   }
 }
 
-// ── Tab Content ──
-
-.tabContent {
-  max-width: 680px;
-  margin: 0 auto;
+.logoFallback {
+  width: 34px;
+  height: 34px;
 }
 
-// ── Settings Form ──
-
-.settingsForm {
-}
-
-.labelTooltipIcon {
-  margin-left: 4px;
-  font-size: 12px;
-  color: $text-disabled;
-  cursor: help;
-}
-
-// ── Logo Upload ──
-
-.logoField {
-  display: flex;
-  justify-content: center;
-  margin-bottom: 28px;
-}
-
-.logoUpload {
-  position: relative;
-  width: 80px;
-  height: 80px;
-  cursor: pointer;
-  border-radius: 50%;
-}
-
-.logoOverlay {
+.logoScrim {
   position: absolute;
   inset: 0;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  border-radius: 50%;
-  background: rgba(0, 0, 0, 0.4);
-  color: #fff;
-  font-size: 20px;
+  gap: 4px;
+  background: rgb(20 25 35 / 58%);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 500;
   opacity: 0;
-  transition: opacity $transition-fast;
+  transition: opacity 150ms ease;
 
-  .logoUpload:hover & {
-    opacity: 1;
+  svg {
+    width: 15px;
+    height: 15px;
   }
 }
 
-// ── URI Tags Input ──
+.logoHint {
+  color: var(--atlas-muted);
+  font-size: 12px;
+}
+
+.logoPopover {
+  width: min(360px, calc(100vw - 32px));
+  padding: 16px;
+}
+
+.logoPopoverBody {
+  display: grid;
+  gap: 14px;
+}
+
+.logoPopoverActions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.basicFields {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+}
+
+.settingList {
+  display: grid;
+}
+
+.settingRow {
+  display: grid;
+  grid-template-columns: minmax(240px, 320px) minmax(0, 1fr);
+  align-items: start;
+  gap: 16px 32px;
+  padding: 20px;
+
+  & + .settingRow {
+    border-top: 1px solid var(--atlas-border);
+  }
+}
+
+.settingMeta {
+  display: grid;
+  gap: 4px;
+  padding-top: 4px;
+
+  h3,
+  label {
+    margin: 0;
+    color: var(--atlas-ink);
+    font-size: 13px;
+    font-weight: 550;
+    line-height: 1.4;
+  }
+
+  p {
+    margin: 0;
+    color: var(--atlas-muted);
+    font-size: 12px;
+    line-height: 1.55;
+  }
+}
+
+.settingControl {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.fieldError {
+  margin: 0;
+  color: var(--destructive);
+  font-size: 12px;
+}
 
 .uriTagsInput {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  min-height: 36px;
-  padding: 4px 12px;
-  background: $bg-elevated;
-  border: 1px solid $border-color;
-  border-radius: $radius-sm;
+  gap: 6px;
+  min-height: 40px;
+  padding: 6px 10px;
+  border: 1px solid var(--input);
+  border-radius: calc(var(--radius) * 1.4);
+  background: var(--background);
   transition:
-    border-color $transition-fast,
-    box-shadow $transition-fast;
+    border-color 140ms ease,
+    box-shadow 140ms ease;
 
   &:hover {
-    border-color: $brand-hermes;
+    border-color: color-mix(in srgb, var(--atlas-primary) 35%, var(--input));
   }
 
   &:focus-within {
-    border-color: $brand-hermes;
-    box-shadow: 0 0 0 2px rgba(5, 150, 105, 0.08);
+    border-color: var(--atlas-primary);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--atlas-primary) 16%, transparent);
   }
 }
 
 .uriTag {
-  margin: 0;
-}
-
-.uriTagsInputField {
-  flex: 1;
-  min-width: 120px;
-  padding: 0;
-}
-
-// ── Divider ──
-
-.sectionDivider {
-  height: 1px;
-  background: $border-color;
-  margin: 24px 0;
-}
-
-// ── Token Section ──
-
-.tokenSection {
-  border: 1px solid $border-color;
-  border-radius: $radius-lg;
-  overflow: hidden;
-  background: $bg-elevated;
-}
-
-.tokenRow {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 24px;
-  padding: 20px 22px;
+  gap: 5px;
+  max-width: 100%;
+  font-family: var(--atlas-mono);
+  font-size: 12px;
+  font-weight: 400;
 
-  & + & {
-    border-top: 1px solid $border-color-light;
+  span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
+}
+
+.uriTagRemove {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: currentColor;
+  opacity: 0.72;
+  cursor: pointer;
+  transition: opacity 120ms ease;
 
   &:hover {
-    background: $bg-hover;
+    opacity: 1;
   }
 
-  @media (max-width: 768px) {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 12px;
+  &:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 1px;
+  }
+
+  svg {
+    width: 12px;
+    height: 12px;
   }
 }
 
-.tokenRowInfo {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  min-width: 0;
-  flex: 1;
-}
-
-.tokenRowTitle {
-  font-size: 14px;
-  font-weight: 500;
-  color: $text-primary;
-}
-
-.tokenRowDesc {
+.uriInlineInput {
+  flex: 1 1 160px;
+  min-width: 140px;
+  height: 26px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: var(--atlas-ink);
+  font-family: var(--atlas-mono);
   font-size: 12px;
-  color: $text-tertiary;
-  line-height: 1.5;
+  outline: none;
+
+  &::placeholder {
+    color: var(--atlas-muted);
+    font-family: var(--atlas-font);
+  }
+}
+
+.tokenSection {
+  padding: 20px;
+  border-top: 1px solid var(--atlas-border);
+}
+
+.subSectionHeader {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 16px;
+
+  h3 {
+    margin: 0;
+    color: var(--atlas-ink);
+    font-size: 13px;
+    font-weight: 550;
+  }
+
+  p {
+    margin: 0;
+    color: var(--atlas-muted);
+    font-size: 12px;
+    line-height: 1.5;
+  }
+}
+
+.durationGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.durationItem {
+  padding: 14px 16px;
+  border: 1px solid var(--atlas-border);
+  border-radius: calc(var(--radius) * 1.4);
+  background: var(--atlas-surface);
 }
 
 .durationInput {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
+  width: 100%;
+}
+
+.durationUnit {
+  width: 76px;
   flex-shrink: 0;
-}
-
-.durationNumber {
-  width: 100px;
-}
-
-.durationSegmented {
-  flex-shrink: 0;
-}
-
-// ── IDP Tab ──
-
-.emptyState {
-  margin: 48px 0;
-}
-
-.idpListHint {
-  display: block;
-  font-size: 12px;
-  margin-bottom: 16px;
 }
 
 .idpList {
-  display: flex;
-  flex-direction: column;
+  display: grid;
   gap: 10px;
 }
 
 .idpCard {
   display: flex;
   align-items: center;
-  gap: 16px;
-  padding: 18px 22px;
-  background: $bg-elevated;
-  border: 1px solid $border-color;
-  border-radius: $radius-lg;
+  gap: 14px;
+  padding: 12px 16px;
+  border: 1px solid var(--atlas-border);
+  border-radius: var(--radius);
+  background: var(--atlas-surface);
   transition:
-    box-shadow $transition-base,
-    border-color $transition-base,
-    transform $transition-base;
+    box-shadow 150ms ease,
+    border-color 150ms ease,
+    transform 150ms ease;
 
   &:hover {
-    border-color: $gray-300;
-    box-shadow: $shadow-sm;
+    border-color: color-mix(in srgb, var(--atlas-primary) 30%, var(--atlas-border));
+    box-shadow: 0 8px 22px -18px rgb(32 38 49 / 22%);
   }
 
   &[data-dragging='true'] {
-    box-shadow: $shadow-lg;
-    border-color: $brand-hermes;
-    z-index: 1;
+    border-color: var(--atlas-primary);
+    box-shadow: 0 12px 28px -16px rgb(32 38 49 / 24%);
     transform: scale(1.01);
   }
 }
 
 .idpCardDragHandle {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
-  color: $gray-400;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: calc(var(--radius) * 0.7);
+  background: transparent;
+  color: var(--atlas-muted);
   cursor: grab;
-  border-radius: $radius-sm;
-  flex-shrink: 0;
   transition:
-    color $transition-fast,
-    background $transition-fast;
+    color 140ms ease,
+    background-color 140ms ease;
 
   &:hover {
-    color: $text-secondary;
-    background: $bg-subtle;
+    background: var(--muted);
+    color: var(--atlas-ink);
   }
 
   &:active {
     cursor: grabbing;
   }
+
+  svg {
+    width: 16px;
+    height: 16px;
+  }
 }
 
 .idpCardMain {
-  flex: 1;
   display: flex;
+  flex: 1;
   align-items: center;
-  gap: 24px;
+  gap: 20px;
   min-width: 0;
 }
 
 .idpTypeCell {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  min-width: 140px;
+  gap: 12px;
+  min-width: 176px;
 }
 
-.idpIcon {
-  width: 32px;
-  height: 32px;
+.idpIconBox {
+  display: grid;
   flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border-radius: calc(var(--radius) * 0.75);
+  background: var(--muted);
+  color: var(--atlas-primary);
+
+  svg {
+    width: 17px;
+    height: 17px;
+  }
+}
+
+.idpIconImg {
+  width: 20px;
+  height: 20px;
   object-fit: contain;
 }
 
+.idpTypeCopy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
 .idpTypeLabel {
-  font-weight: 500;
-  font-size: 14px;
-  color: $text-primary;
+  color: var(--atlas-ink);
+  font-size: 13px;
+  font-weight: 550;
+  line-height: 1.3;
+}
+
+.idpTypeCode {
+  color: var(--atlas-muted);
+  font-family: var(--atlas-mono);
+  font-size: 11px;
+  line-height: 1.2;
 }
 
 .idpStrategy {
+  display: flex;
   flex: 1;
+  flex-wrap: wrap;
+  gap: 6px;
   min-width: 0;
+}
+
+.permissionsTab {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.serviceCell {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.serviceLink {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--atlas-ink);
+  font-size: 13px;
+  font-weight: 550;
+  cursor: pointer;
+  transition: color 140ms ease;
+
+  &:hover {
+    color: var(--atlas-primary);
+  }
+
+  &:focus-visible {
+    border-radius: 4px;
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+
+.serviceName {
+  color: var(--atlas-ink);
+  font-size: 13px;
+  font-weight: 550;
+}
+
+.relationTagList {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
 }
 
-.idpStrategyTag {
-  margin: 0;
+.relationTag {
+  font-family: var(--atlas-mono);
   font-size: 12px;
+  font-weight: 450;
 }
 
-.idpCardActions {
-  flex-shrink: 0;
-}
-
-.idpModalForm {
-  padding-top: 8px;
-}
-
-// ── Permissions Tab ──
-
-.permissionsTab {
-  max-width: 640px;
-  margin: 0 auto;
-  overflow-x: auto;
-}
-
-.permissionsViewSwitch {
-  display: flex;
+.rowActions {
+  display: inline-flex;
+  align-items: center;
   justify-content: flex-end;
-  margin-bottom: 12px;
+  gap: 4px;
+}
+
+.relationPicker {
+  display: grid;
+  gap: 12px;
+}
+
+.relationPresets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.presetChip {
+  display: inline-flex;
+  align-items: center;
+  height: 30px;
+  padding: 0 11px;
+  border: 1px solid var(--atlas-border);
+  border-radius: 999px;
+  background: var(--atlas-surface);
+  color: var(--secondary-foreground);
+  font-family: var(--atlas-mono);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    border-color 140ms ease,
+    background-color 140ms ease,
+    color 140ms ease;
+
+  &:hover {
+    border-color: color-mix(in srgb, var(--atlas-primary) 40%, var(--atlas-border));
+    color: var(--atlas-ink);
+  }
+
+  &[data-selected='true'] {
+    border-color: color-mix(in srgb, var(--atlas-primary) 45%, transparent);
+    background: var(--atlas-primary-soft);
+    color: var(--atlas-primary);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+
+.customRelationList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.customRelationRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .permissionsGraph {
-  border: 1px solid $border-color;
-  border-radius: $radius-md;
   overflow: hidden;
-  background: $bg-hover;
+  border: 1px solid var(--atlas-border);
+  border-radius: calc(var(--radius) * 1.4);
+  background: var(--atlas-canvas);
 }
 
 .permissionsGraphLoading {
@@ -417,9 +774,54 @@
   height: 280px;
 }
 
-.permissionsHeader {
-  margin-bottom: 16px;
-  padding: 12px 16px;
-  background: $bg-hover;
-  border-radius: $radius-md;
+@media (max-width: 860px) {
+  .settingRow {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .durationGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 720px) {
+  .pageHeader {
+    padding: 16px;
+  }
+
+  .metaDivider {
+    display: none;
+  }
+
+  .basicLayout {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 16px;
+  }
+
+  .logoPickerColumn {
+    align-items: flex-start;
+  }
+
+  .workspaceHeader,
+  .workspaceBody,
+  .sectionHeader,
+  .settingRow,
+  .tokenSection {
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .logoTile,
+  .logoScrim,
+  .uriTagsInput,
+  .uriTagRemove,
+  .idpCard,
+  .idpCardDragHandle,
+  .serviceLink,
+  .presetChip {
+    transition: none;
+  }
 }

@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useDebounce, useRequest } from 'ahooks'
-import { AppWindow, MoreHorizontal, Pencil, Plus, RefreshCw, Search, Trash2 } from 'lucide-react'
+import { AppWindow, MoreHorizontal, Plus, RefreshCw, Search, Trash2 } from 'lucide-react'
 import {
   Alert,
   Button,
@@ -20,6 +20,7 @@ import { CopyableId } from '@atlas/ui/copyable-id'
 import { useAppNavigate, useBasePath, useDomainId } from '@/contexts/DomainContext'
 import { applicationApi } from '@/services'
 import type { Application } from '@/types'
+import { CreateApplicationDialog } from './CreateApplicationDialog'
 import styles from './index.module.scss'
 
 export function List() {
@@ -28,6 +29,7 @@ export function List() {
   const domainId = useDomainId()
   const [keyword, setKeyword] = useState('')
   const [searchBy, setSearchBy] = useState<'id' | 'name'>('name')
+  const [createOpen, setCreateOpen] = useState(false)
   const [pendingDelete, setPendingDelete] = useState<Application | null>(null)
   const [deleting, setDeleting] = useState(false)
   const debouncedKeyword = useDebounce(keyword.trim(), { wait: 300 })
@@ -136,14 +138,9 @@ export function List() {
           }
           items={[
             {
-              label: '查看详情',
+              label: '查看与配置',
               icon: <AppWindow />,
               onSelect: () => navigate(`/applications/${encodeURIComponent(app.app_id)}`),
-            },
-            {
-              label: '编辑应用',
-              icon: <Pencil />,
-              onSelect: () => navigate(`/applications/${encodeURIComponent(app.app_id)}/edit`),
             },
             { type: 'separator' },
             {
@@ -180,7 +177,7 @@ export function List() {
           <h1 id="applications-title">应用</h1>
           <p>管理客户端的登录策略、回调地址与服务授权。</p>
         </div>
-        <Button onClick={() => navigate('/applications/create')}>
+        <Button onClick={() => setCreateOpen(true)}>
           <Plus aria-hidden="true" />
           创建应用
         </Button>
@@ -255,7 +252,7 @@ export function List() {
                   清除搜索
                 </Button>
               ) : (
-                <Button onClick={() => navigate('/applications/create')}>
+                <Button onClick={() => setCreateOpen(true)}>
                   <Plus />
                   创建应用
                 </Button>
@@ -296,6 +293,18 @@ export function List() {
           ) : null}
         </footer>
       </div>
+
+      {domainId ? (
+        <CreateApplicationDialog
+          open={createOpen}
+          domainId={domainId}
+          onOpenChange={setCreateOpen}
+          onCreated={created => {
+            refresh()
+            navigate(`/applications/${encodeURIComponent(created.app_id)}`)
+          }}
+        />
+      ) : null}
 
       <Dialog
         open={pendingDelete !== null}

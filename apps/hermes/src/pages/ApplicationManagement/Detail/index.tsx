@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useRequest } from 'ahooks'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Controller, useForm } from 'react-hook-form'
@@ -23,33 +23,42 @@ import { CSS } from '@dnd-kit/utilities'
 import {
   AppWindow,
   Copy,
+  Fingerprint,
+  Globe,
   GripVertical,
   KeyRound,
   LoaderCircle,
+  Network,
   Pencil,
   Plus,
   Save,
+  ShieldCheck,
+  SlidersHorizontal,
+  Smartphone,
+  Table2,
   Trash2,
+  UserRound,
   X,
 } from 'lucide-react'
 import { z } from 'zod'
 import {
   Alert,
   Button,
-  Card,
   Dialog,
   Empty,
   Input,
+  Popover,
+  Segmented,
   Select,
   Spinner,
-  Tabs,
   Tag,
   toast,
 } from '@heliannuuthus/ui'
-import { formatDateTime, resolveBrandLogoUrl } from '@atlas/shared'
+import { ApiError, formatDateTime, resolveBrandLogoUrl } from '@atlas/shared'
 import { BrandLoader } from '@atlas/ui/brand-loader'
 import { CopyableId } from '@atlas/ui/copyable-id'
 import { FormField } from '@/components/forms/FormField'
+import { IDP_CATALOG, getIdpCatalogItem, getIdpIconUrl, getIdpTypeLabel } from '@/constants/idp'
 import { useAppNavigate, useDomainId } from '@/contexts/DomainContext'
 import { applicationApi, domainApi } from '@/services'
 import type { Application, ApplicationIDPConfig, ApplicationSecret } from '@/types'
@@ -61,34 +70,45 @@ import {
 import { ServicePermissionsView } from './components/ServicePermissionsView'
 import styles from './index.module.scss'
 
-const IDP_TYPE_LABELS: Record<string, string> = {
-  user: '账号密码',
-  staff: '员工账号',
-  github: 'GitHub',
-  google: 'Google',
-  'wechat-mp': '微信小程序',
-  'wechat-web': '微信网页',
-  'tt-mp': '抖音小程序',
-  'tt-web': '抖音网页',
-  'alipay-mp': '支付宝小程序',
-  'alipay-web': '支付宝网页',
-  wecom: '企业微信',
-  passkey: 'Passkey',
-  global: '全局身份',
+type DetailTab = 'basic' | 'auth' | 'relations'
+
+function IdpIcon({ idpType }: { idpType: string }) {
+  const [failed, setFailed] = useState(false)
+  const iconUrl = getIdpIconUrl(idpType)
+  const item = getIdpCatalogItem(idpType)
+
+  if (iconUrl && !failed) {
+    return (
+      <img
+        src={iconUrl}
+        alt=""
+        aria-hidden="true"
+        className={styles.idpIconImg}
+        onError={() => setFailed(true)}
+      />
+    )
+  }
+
+  switch (item?.category) {
+    case 'account':
+      return <UserRound aria-hidden="true" />
+    case 'miniprogram':
+      return <Smartphone aria-hidden="true" />
+    case 'webauthn':
+      return <Fingerprint aria-hidden="true" />
+    default:
+      return <Globe aria-hidden="true" />
+  }
 }
 
-const IDP_ICON_URLS: Record<string, string> = Object.fromEntries(
-  Object.keys(IDP_TYPE_LABELS).map(type => [
-    type,
-    `https://asset.heliannuuthus.com/icons/${type.split('-')[0]}.svg`,
-  ])
-)
+const basicSchema = z.object({
+  name: z.string().trim().min(1, '请输入应用名称').max(32, '名称不超过 32 个字符'),
+  description: z.string(),
+  logo_url: z.string().trim().url('请输入完整的 Logo URL').or(z.literal('')),
+})
 
-const settingsSchema = z
+const configSchema = z
   .object({
-    name: z.string().trim().min(1, '请输入应用名称').max(32, '名称不超过 32 个字符'),
-    description: z.string(),
-    logo_url: z.string().trim().url('请输入完整的 Logo URL').or(z.literal('')),
     allowed_redirect_uris: z.array(z.string()),
     allowed_origins: z.array(z.string()),
     allowed_logout_uris: z.array(z.string()),
@@ -114,7 +134,8 @@ const idpSchema = z.object({
   t_app_id: z.string(),
 })
 
-type SettingsValues = z.infer<typeof settingsSchema>
+type BasicValues = z.infer<typeof basicSchema>
+type ConfigValues = z.infer<typeof configSchema>
 type IdpValues = z.infer<typeof idpSchema>
 
 function parseUriArray(raw: unknown): string[] {
@@ -130,11 +151,16 @@ function parseUriArray(raw: unknown): string[] {
   }
 }
 
-function settingsFromApplication(data: Application): SettingsValues {
+function basicFromApplication(data: Application): BasicValues {
   return {
     name: data.name,
     description: data.description ?? '',
     logo_url: data.logo_url ?? '',
+  }
+}
+
+function configFromApplication(data: Application): ConfigValues {
+  return {
     allowed_redirect_uris: parseUriArray(data.allowed_redirect_uris),
     allowed_origins: parseUriArray(data.allowed_origins),
     allowed_logout_uris: parseUriArray(data.allowed_logout_uris),
@@ -165,29 +191,32 @@ function UriTagsInput({
   return (
     <div className={styles.uriTagsInput}>
       {value.map(item => (
-        <Tag key={item} type="info" className="gap-1 font-mono font-normal">
-          {item}
+        <Tag key={item} type="info" className={styles.uriTag}>
+          <span>{item}</span>
           <button
             type="button"
             aria-label={`移除 ${item}`}
-            className="rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className={styles.uriTagRemove}
             onClick={() => onChange(value.filter(valueItem => valueItem !== item))}
           >
-            <X className="size-3" />
+            <X aria-hidden="true" />
           </button>
         </Tag>
       ))}
-      <Input
+      <input
         id={id}
+        type="text"
         value={draft}
-        className="h-7 min-w-40 flex-1 border-0 px-1 shadow-none focus-visible:ring-0"
-        placeholder={placeholder}
+        className={styles.uriInlineInput}
+        placeholder={value.length ? '继续添加地址后按回车' : placeholder}
         onChange={event => setDraft(event.target.value)}
         onBlur={addDraft}
         onKeyDown={event => {
           if (event.key === 'Enter' || event.key === ',') {
             event.preventDefault()
             addDraft()
+          } else if (event.key === 'Backspace' && !draft && value.length > 0) {
+            onChange(value.slice(0, -1))
           }
         }}
       />
@@ -202,6 +231,13 @@ const DURATION_UNITS = [
   { value: 'd', label: '天', factor: 86_400 },
 ] as const
 
+type DurationUnit = (typeof DURATION_UNITS)[number]['value']
+
+function pickBestDurationUnit(value?: number): DurationUnit {
+  if (!value) return 's'
+  return [...DURATION_UNITS].reverse().find(unit => value % unit.factor === 0)?.value ?? 's'
+}
+
 function DurationInput({
   value,
   onChange,
@@ -211,34 +247,35 @@ function DurationInput({
   onChange: (value?: number) => void
   id: string
 }) {
-  const initialUnit =
-    [...DURATION_UNITS].reverse().find(unit => value && value % unit.factor === 0)?.value ?? 's'
-  const [unit, setUnit] = useState<(typeof DURATION_UNITS)[number]['value']>(initialUnit)
+  const [manualUnit, setManualUnit] = useState<DurationUnit | null>(null)
+  const unit = manualUnit ?? pickBestDurationUnit(value)
   const factor = DURATION_UNITS.find(item => item.value === unit)?.factor ?? 1
 
   return (
-    <div className="flex w-full max-w-xs gap-2">
+    <div className={styles.durationInput}>
       <Input
         id={id}
         type="number"
         min={0}
+        className="tabular-nums"
         value={value == null ? '' : value / factor}
         placeholder="系统默认"
         onChange={event => {
           const next = event.target.value
+          setManualUnit(unit)
           onChange(next === '' ? undefined : Math.max(0, Number(next)) * factor)
         }}
       />
-      <Select<(typeof DURATION_UNITS)[number]['value']>
+      <Select<DurationUnit>
         value={unit}
         onChange={nextUnit => {
           if (!nextUnit) return
           const nextFactor = DURATION_UNITS.find(item => item.value === nextUnit)?.factor ?? 1
           const visibleValue = value == null ? undefined : value / factor
-          setUnit(nextUnit)
+          setManualUnit(nextUnit)
           onChange(visibleValue == null ? undefined : visibleValue * nextFactor)
         }}
-        classes={{ trigger: 'w-20' }}
+        classes={{ trigger: styles.durationUnit }}
         options={DURATION_UNITS.map(item => ({ value: item.value, label: item.label }))}
       />
     </div>
@@ -277,8 +314,13 @@ function SortableIdpCard({
       </button>
       <div className={styles.idpCardMain}>
         <span className={styles.idpTypeCell}>
-          <img src={IDP_ICON_URLS[idp.type]} alt="" className={styles.idpIcon} />
-          <span className={styles.idpTypeLabel}>{IDP_TYPE_LABELS[idp.type] ?? idp.type}</span>
+          <span className={styles.idpIconBox}>
+            <IdpIcon idpType={idp.type} />
+          </span>
+          <span className={styles.idpTypeCopy}>
+            <span className={styles.idpTypeLabel}>{getIdpTypeLabel(idp.type)}</span>
+            <code className={styles.idpTypeCode}>{idp.type}</code>
+          </span>
         </span>
         <div className={styles.idpStrategy}>
           {(idp.strategy?.split(',').filter(Boolean) ?? ['通用']).map(strategy => (
@@ -318,22 +360,37 @@ export function Detail() {
   const { appId } = useParams<{ appId: string }>()
   const domainId = useDomainId()
   const navigate = useAppNavigate()
-  const [activeTab, setActiveTab] = useState('basic')
+  const [activeTab, setActiveTab] = useState<DetailTab>('basic')
+  const [relationsView, setRelationsView] = useState<'table' | 'graph'>('table')
+  const [addRelationOpen, setAddRelationOpen] = useState(false)
+  const [configResetVersion, setConfigResetVersion] = useState(0)
+  const [logoPopoverOpen, setLogoPopoverOpen] = useState(false)
+  const [logoDraft, setLogoDraft] = useState('')
+  const [logoDraftError, setLogoDraftError] = useState('')
+  const [failedLogoUrl, setFailedLogoUrl] = useState<string | null>(null)
   const [idpOpen, setIdpOpen] = useState(false)
   const [editingIdp, setEditingIdp] = useState<ApplicationIDPConfig | null>(null)
   const [pendingDelete, setPendingDelete] = useState<ApplicationIDPConfig | null>(null)
-  const [saving, setSaving] = useState(false)
+  const [savingBasic, setSavingBasic] = useState(false)
+  const [savingConfig, setSavingConfig] = useState(false)
   const [savingIdp, setSavingIdp] = useState(false)
   const [sortingIdp, setSortingIdp] = useState(false)
   const [loadingClientSecret, setLoadingClientSecret] = useState(false)
   const [clientSecret, setClientSecret] = useState<ApplicationSecret | null>(null)
+  const [secretUnavailableAppId, setSecretUnavailableAppId] = useState<string | null>(null)
+  const syncedAppIdRef = useRef<string | null>(null)
 
-  const settingsForm = useForm<SettingsValues>({
-    resolver: zodResolver(settingsSchema),
+  const basicForm = useForm<BasicValues>({
+    resolver: zodResolver(basicSchema),
     defaultValues: {
       name: '',
       description: '',
       logo_url: '',
+    },
+  })
+  const configForm = useForm<ConfigValues>({
+    resolver: zodResolver(configSchema),
+    defaultValues: {
       allowed_redirect_uris: [],
       allowed_origins: [],
       allowed_logout_uris: [],
@@ -346,7 +403,7 @@ export function Detail() {
 
   const { data, loading, error, refresh } = useRequest(
     () => applicationApi.getDetail(domainId!, appId!),
-    { ready: Boolean(domainId && appId) }
+    { ready: Boolean(domainId && appId), refreshDeps: [domainId, appId] }
   )
   const {
     data: serviceRelations,
@@ -355,6 +412,7 @@ export function Detail() {
     refresh: refreshRelations,
   } = useRequest(() => applicationApi.getServiceRelations(domainId!, appId!), {
     ready: Boolean(domainId && appId && activeTab === 'relations'),
+    refreshDeps: [domainId, appId],
   })
   const {
     data: idpConfigs,
@@ -363,18 +421,27 @@ export function Detail() {
     refresh: refreshIdpConfigs,
   } = useRequest(() => applicationApi.getIDPConfigs(domainId!, appId!), {
     ready: Boolean(domainId && appId && activeTab === 'auth'),
+    refreshDeps: [domainId, appId],
   })
   const { data: domainIdps } = useRequest(() => domainApi.getIDPConfigs(domainId!), {
     ready: Boolean(domainId && idpOpen),
   })
 
   useEffect(() => {
-    if (data) settingsForm.reset(settingsFromApplication(data))
-  }, [data, settingsForm])
+    if (!data) return
+    const appChanged = syncedAppIdRef.current !== data.app_id
+    if (appChanged || !basicForm.formState.isDirty) {
+      basicForm.reset(basicFromApplication(data))
+    }
+    if (appChanged || !configForm.formState.isDirty) {
+      configForm.reset(configFromApplication(data))
+    }
+    syncedAppIdRef.current = data.app_id
+  }, [basicForm, configForm, data])
 
   const availableIdpTypes = useMemo(() => {
     const configured = new Set((idpConfigs ?? []).map(config => config.type))
-    const source = domainIdps?.map(idp => idp.idp_type) ?? Object.keys(IDP_TYPE_LABELS)
+    const source = domainIdps?.map(idp => idp.idp_type) ?? IDP_CATALOG.map(item => item.type)
     return source.filter(type => !configured.has(type) || editingIdp?.type === type)
   }, [domainIdps, editingIdp, idpConfigs])
 
@@ -383,25 +450,77 @@ export function Detail() {
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
   )
 
-  const saveSettings = settingsForm.handleSubmit(async values => {
-    setSaving(true)
+  const saveBasic = basicForm.handleSubmit(async values => {
+    setSavingBasic(true)
     try {
       await applicationApi.update(domainId!, appId!, {
-        ...values,
+        name: values.name,
         description: values.description.trim() || null,
         logo_url: values.logo_url.trim() || null,
+      })
+      basicForm.reset(values)
+      await refresh()
+      toast.success('基本信息已保存')
+    } catch {
+      toast.error('基本信息保存失败')
+    } finally {
+      setSavingBasic(false)
+    }
+  })
+
+  const watchedLogoUrl = basicForm.watch('logo_url')
+
+  const openLogoPopover = (nextOpen: boolean) => {
+    setLogoPopoverOpen(nextOpen)
+    if (nextOpen) {
+      setLogoDraft(basicForm.getValues('logo_url') ?? '')
+      setLogoDraftError('')
+    }
+  }
+
+  const applyLogoDraft = () => {
+    const trimmed = logoDraft.trim()
+    if (trimmed) {
+      const check = z.string().url().safeParse(trimmed)
+      if (!check.success) {
+        setLogoDraftError('请输入完整的图片 URL（如 https://...）')
+        return
+      }
+    }
+    setFailedLogoUrl(null)
+    basicForm.setValue('logo_url', trimmed, { shouldDirty: true, shouldValidate: true })
+    setLogoPopoverOpen(false)
+  }
+
+  const clearLogo = () => {
+    setFailedLogoUrl(null)
+    basicForm.setValue('logo_url', '', { shouldDirty: true, shouldValidate: true })
+    setLogoDraft('')
+    setLogoDraftError('')
+    setLogoPopoverOpen(false)
+  }
+
+  const saveConfig = configForm.handleSubmit(async values => {
+    setSavingConfig(true)
+    try {
+      const normalized: ConfigValues = {
         allowed_redirect_uris: values.allowed_redirect_uris
           .map(item => item.trim())
           .filter(Boolean),
         allowed_origins: values.allowed_origins.map(item => item.trim()).filter(Boolean),
         allowed_logout_uris: values.allowed_logout_uris.map(item => item.trim()).filter(Boolean),
-      })
+        id_token_expires_in: values.id_token_expires_in,
+        refresh_token_expires_in: values.refresh_token_expires_in,
+        refresh_token_absolute_expires_in: values.refresh_token_absolute_expires_in,
+      }
+      await applicationApi.update(domainId!, appId!, normalized)
+      configForm.reset(normalized)
       await refresh()
-      toast.success('应用设置已保存')
+      toast.success('配置信息已保存')
     } catch {
-      toast.error('保存失败')
+      toast.error('配置信息保存失败')
     } finally {
-      setSaving(false)
+      setSavingConfig(false)
     }
   })
 
@@ -451,8 +570,14 @@ export function Detail() {
     setLoadingClientSecret(true)
     try {
       setClientSecret(await applicationApi.getSecret(domainId!, appId!))
-    } catch {
-      toast.error('无法获取客户端凭据，请确认应用创建时启用了密钥')
+      setSecretUnavailableAppId(null)
+    } catch (reason) {
+      if (reason instanceof ApiError && reason.status === 409) {
+        setSecretUnavailableAppId(appId ?? null)
+        toast.info('当前应用未启用密钥（公开客户端无 Client Secret）')
+      } else {
+        toast.error(reason instanceof Error ? reason.message : '获取客户端凭据失败')
+      }
     } finally {
       setLoadingClientSecret(false)
     }
@@ -568,256 +693,426 @@ export function Detail() {
   return (
     <div className={styles.container}>
       <header className={styles.pageHeader}>
-        <div className={styles.pageTitle}>
-          <span className="flex size-13 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-primary/10 text-primary">
-            {(() => {
-              const resolvedLogo = resolveBrandLogoUrl(data.logo_url, data.app_id)
-              return resolvedLogo ? (
-                <img src={resolvedLogo} alt="" className="size-full object-contain" />
-              ) : (
-                <AppWindow />
-              )
-            })()}
-          </span>
-          <div className={styles.pageTitleText}>
-            <div className={styles.pageTitleRow}>
-              <h1>{data.name || data.app_id}</h1>
-              <CopyableId value={data.app_id} label="应用 ID" size="md" />
-              <CopyableId value={data.domain_id} label="域 ID" prefix="域" />
-            </div>
-            <p>{data.description || '管理应用配置、身份源与服务权限'}</p>
-            <div className={styles.pageMetaLine}>
-              <span>创建于 {formatDateTime(data.created_at)}</span>
-              <span>更新于 {formatDateTime(data.updated_at)}</span>
+        <div className={styles.headerLead}>
+          <div className={styles.pageHero}>
+            <span className={styles.appLogo}>
+              {(() => {
+                const resolvedLogo = resolveBrandLogoUrl(data.logo_url, data.app_id)
+                return resolvedLogo ? (
+                  <img src={resolvedLogo} alt="" />
+                ) : (
+                  <AppWindow aria-hidden="true" />
+                )
+              })()}
+            </span>
+            <div className={styles.pageTitleText}>
+              <div className={styles.pageTitleRow}>
+                <h1>{data.name || data.app_id}</h1>
+                <CopyableId value={data.domain_id} label="域 ID" prefix="域" />
+              </div>
+              <p>{data.description || '管理应用配置、身份源与服务权限'}</p>
             </div>
           </div>
+
+          <span className={styles.metaDivider} aria-hidden="true" />
+
+          <dl className={styles.metaGroup}>
+            <div className={styles.credentialRow}>
+              <dt>Client ID</dt>
+              <dd>
+                <CopyableId value={data.app_id} label="Client ID" />
+              </dd>
+            </div>
+            <div className={styles.credentialRow}>
+              <dt>Client Secret</dt>
+              <dd>
+                {secretUnavailableAppId === appId ? (
+                  <Tag type="info">未初始化密钥</Tag>
+                ) : (
+                  <Button
+                    type="button"
+                    size="xs"
+                    variant="outline"
+                    disabled={loadingClientSecret}
+                    onClick={() => void revealClientSecret()}
+                  >
+                    {loadingClientSecret ? <LoaderCircle className="animate-spin" /> : <KeyRound />}
+                    获取 Secret
+                  </Button>
+                )}
+              </dd>
+            </div>
+          </dl>
         </div>
-        <div className="flex gap-2 pt-2">
-          {activeTab === 'basic' || activeTab === 'config' ? (
-            <>
-              {settingsForm.formState.isDirty ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => settingsForm.reset(settingsFromApplication(data))}
-                >
-                  取消
-                </Button>
-              ) : null}
-              <Button type="button" disabled={saving} onClick={() => void saveSettings()}>
-                {saving ? <LoaderCircle className="animate-spin" /> : <Save />}保存
-              </Button>
-            </>
-          ) : null}
-          {activeTab === 'auth' ? (
-            <Button type="button" onClick={openCreateIdp}>
-              <Plus />
-              添加身份源
-            </Button>
-          ) : null}
-        </div>
+
+        <dl className={`${styles.metaGroup} ${styles.headerTimestamps}`}>
+          <div className={styles.metaRow}>
+            <dt>创建于</dt>
+            <dd>
+              <time dateTime={data.created_at}>{formatDateTime(data.created_at)}</time>
+            </dd>
+          </div>
+          <div className={styles.metaRow}>
+            <dt>更新于</dt>
+            <dd>
+              <time dateTime={data.updated_at}>{formatDateTime(data.updated_at)}</time>
+            </dd>
+          </div>
+        </dl>
       </header>
 
-      <Card className={styles.mainContent}>
-        <Tabs
-          value={activeTab}
-          onChange={value => value && setActiveTab(value)}
-          items={[
-            {
-              value: 'basic',
-              label: '基本信息',
-              content: (
-                <div className={`${styles.tabContent} grid gap-5 py-5`}>
-                  <FormField
-                    label="应用名称"
-                    htmlFor="application-name"
-                    required
-                    error={settingsForm.formState.errors.name?.message}
-                  >
-                    <Input
-                      id="application-name"
-                      maxLength={32}
-                      {...settingsForm.register('name')}
-                    />
-                  </FormField>
-                  <FormField
-                    label="描述"
-                    htmlFor="application-description"
-                    error={settingsForm.formState.errors.description?.message}
-                  >
-                    <Input.TextArea
-                      id="application-description"
-                      rows={4}
-                      {...settingsForm.register('description')}
-                    />
-                  </FormField>
-                  <FormField
-                    label="Logo URL"
-                    htmlFor="application-logo"
-                    error={settingsForm.formState.errors.logo_url?.message}
-                    description="用于应用目录、详情页和权限图谱中的品牌标识。留空可清除。"
-                  >
-                    <Input
-                      id="application-logo"
-                      type="url"
-                      placeholder="https://example.com/logo.svg"
-                      {...settingsForm.register('logo_url')}
-                    />
-                  </FormField>
-                </div>
-              ),
-            },
-            {
-              value: 'config',
-              label: '配置信息',
-              content: (
-                <div className={`${styles.tabContent} grid gap-6 py-5`}>
-                  <div className="grid gap-3 rounded-lg border p-4 sm:grid-cols-[1fr_auto] sm:items-center">
-                    <div className="grid gap-1">
-                      <h2 className="text-sm font-medium">OAuth 客户端凭据</h2>
-                      <p className="text-sm text-muted-foreground">
-                        按需读取派生的 client secret。关闭弹窗后页面不会保留明文。
-                      </p>
-                    </div>
+      <div className={styles.workspaceCard}>
+        <div className={styles.workspaceHeader}>
+          <Segmented<DetailTab>
+            aria-label="应用详情视图"
+            value={activeTab}
+            onChange={value => setActiveTab(value)}
+            classes={{ indicator: styles.segmentIndicator }}
+            options={[
+              { value: 'basic', label: '基本配置', icon: <SlidersHorizontal /> },
+              { value: 'auth', label: '认证方式', icon: <ShieldCheck /> },
+              { value: 'relations', label: '关联关系', icon: <Network /> },
+            ]}
+          />
+          {activeTab === 'auth' ? (
+            <div className={styles.panelActions}>
+              <Button type="button" size="sm" onClick={openCreateIdp}>
+                <Plus aria-hidden="true" />
+                添加身份源
+              </Button>
+            </div>
+          ) : null}
+          {activeTab === 'relations' ? (
+            <div className={styles.panelActions}>
+              <Segmented<'table' | 'graph'>
+                size="sm"
+                aria-label="权限展示视图"
+                value={relationsView}
+                onChange={value => setRelationsView(value)}
+                classes={{ indicator: styles.segmentIndicator }}
+                options={[
+                  { value: 'table', label: '表格', icon: <Table2 /> },
+                  { value: 'graph', label: '图谱', icon: <Network /> },
+                ]}
+              />
+              {relationsView === 'table' ? (
+                <Button type="button" size="sm" onClick={() => setAddRelationOpen(true)}>
+                  <Plus aria-hidden="true" />
+                  添加授权
+                </Button>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
+
+        <div className={styles.workspaceBody}>
+          {activeTab === 'basic' ? (
+            <div className={styles.sections}>
+              <section className={styles.section} aria-labelledby="app-basic-section">
+                <header className={styles.sectionHeader}>
+                  <h2 id="app-basic-section" className={styles.sectionTitle}>
+                    基本信息
+                  </h2>
+                  <div className={styles.panelActions}>
+                    {basicForm.formState.isDirty ? (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        disabled={savingBasic}
+                        onClick={() => {
+                          setFailedLogoUrl(null)
+                          basicForm.reset(basicFromApplication(data))
+                        }}
+                      >
+                        取消
+                      </Button>
+                    ) : null}
                     <Button
                       type="button"
-                      variant="outline"
-                      disabled={loadingClientSecret}
-                      onClick={() => void revealClientSecret()}
+                      size="sm"
+                      disabled={savingBasic || !basicForm.formState.isDirty}
+                      onClick={() => void saveBasic()}
                     >
-                      {loadingClientSecret ? (
-                        <LoaderCircle className="animate-spin" />
-                      ) : (
-                        <KeyRound />
-                      )}
-                      获取 Secret
+                      {savingBasic ? <LoaderCircle className="animate-spin" /> : <Save />}保存
                     </Button>
                   </div>
-                  <div className={styles.sectionDivider} />
+                </header>
+                <div className={styles.basicLayout}>
+                  <div className={styles.logoPickerColumn}>
+                    <Popover
+                      open={logoPopoverOpen}
+                      onOpenChange={openLogoPopover}
+                      align="start"
+                      classes={{ content: styles.logoPopover }}
+                      trigger={
+                        <button type="button" className={styles.logoTile} aria-label="更换应用图标">
+                          {(() => {
+                            const previewUrl = resolveBrandLogoUrl(
+                              watchedLogoUrl?.trim() || undefined,
+                              data.app_id
+                            )
+                            return previewUrl && failedLogoUrl !== previewUrl ? (
+                              <img
+                                src={previewUrl}
+                                alt=""
+                                onError={() => setFailedLogoUrl(previewUrl)}
+                              />
+                            ) : (
+                              <AppWindow className={styles.logoFallback} aria-hidden="true" />
+                            )
+                          })()}
+                          <span className={styles.logoScrim} aria-hidden="true">
+                            <Pencil />
+                            <span>更换图标</span>
+                          </span>
+                        </button>
+                      }
+                      content={
+                        <div className={styles.logoPopoverBody}>
+                          <FormField
+                            label="图标地址"
+                            htmlFor="application-logo-draft"
+                            error={logoDraftError || undefined}
+                            description="输入完整图片 URL，留空则使用默认图标。"
+                          >
+                            <Input
+                              id="application-logo-draft"
+                              type="url"
+                              autoFocus
+                              value={logoDraft}
+                              placeholder="https://example.com/logo.svg"
+                              onChange={event => {
+                                setLogoDraft(event.target.value)
+                                if (logoDraftError) setLogoDraftError('')
+                              }}
+                              onKeyDown={event => {
+                                if (event.key === 'Enter') {
+                                  event.preventDefault()
+                                  applyLogoDraft()
+                                }
+                              }}
+                            />
+                          </FormField>
+                          <div className={styles.logoPopoverActions}>
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="ghost"
+                              disabled={!watchedLogoUrl}
+                              onClick={clearLogo}
+                            >
+                              恢复默认
+                            </Button>
+                            <Button type="button" size="sm" onClick={applyLogoDraft}>
+                              确定
+                            </Button>
+                          </div>
+                        </div>
+                      }
+                    />
+                    <span className={styles.logoHint}>点击更换图标</span>
+                    {basicForm.formState.errors.logo_url?.message ? (
+                      <p className={styles.fieldError} role="alert">
+                        {basicForm.formState.errors.logo_url.message}
+                      </p>
+                    ) : null}
+                  </div>
+
+                  <div className={styles.basicFields}>
+                    <FormField
+                      label="应用名称"
+                      htmlFor="application-name"
+                      required
+                      error={basicForm.formState.errors.name?.message}
+                    >
+                      <Input id="application-name" maxLength={32} {...basicForm.register('name')} />
+                    </FormField>
+                    <FormField
+                      label="描述"
+                      htmlFor="application-description"
+                      error={basicForm.formState.errors.description?.message}
+                    >
+                      <Input.TextArea
+                        id="application-description"
+                        rows={3}
+                        placeholder="简要说明该应用的用途与接入场景"
+                        {...basicForm.register('description')}
+                      />
+                    </FormField>
+                  </div>
+                </div>
+              </section>
+
+              <section className={styles.section} aria-labelledby="app-config-section">
+                <header className={styles.sectionHeader}>
+                  <h2 id="app-config-section" className={styles.sectionTitle}>
+                    配置信息
+                  </h2>
+                  <div className={styles.panelActions}>
+                    {configForm.formState.isDirty ? (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        disabled={savingConfig}
+                        onClick={() => {
+                          configForm.reset(configFromApplication(data))
+                          setConfigResetVersion(v => v + 1)
+                        }}
+                      >
+                        取消
+                      </Button>
+                    ) : null}
+                    <Button
+                      type="button"
+                      size="sm"
+                      disabled={savingConfig || !configForm.formState.isDirty}
+                      onClick={() => void saveConfig()}
+                    >
+                      {savingConfig ? <LoaderCircle className="animate-spin" /> : <Save />}保存
+                    </Button>
+                  </div>
+                </header>
+
+                <div className={styles.settingList}>
                   {uriFields.map(field => (
                     <Controller
                       key={field.name}
                       name={field.name}
-                      control={settingsForm.control}
+                      control={configForm.control}
                       render={({ field: controlField, fieldState }) => (
-                        <FormField
-                          label={field.label}
-                          htmlFor={field.name}
-                          description={field.description}
-                          error={fieldState.error?.message}
-                        >
-                          <UriTagsInput
-                            id={field.name}
-                            value={controlField.value}
-                            onChange={controlField.onChange}
-                            placeholder="输入地址后按回车"
-                          />
-                        </FormField>
-                      )}
-                    />
-                  ))}
-                  <div className={styles.sectionDivider} />
-                  <div className="grid gap-5">
-                    {durationFields.map(field => (
-                      <Controller
-                        key={field.name}
-                        name={field.name}
-                        control={settingsForm.control}
-                        render={({ field: controlField, fieldState }) => (
-                          <FormField
-                            label={field.label}
-                            htmlFor={field.name}
-                            description={field.description}
-                            error={fieldState.error?.message}
-                          >
-                            <DurationInput
+                        <div className={styles.settingRow}>
+                          <div className={styles.settingMeta}>
+                            <label htmlFor={field.name}>{field.label}</label>
+                            <p>{field.description}</p>
+                          </div>
+                          <div className={styles.settingControl}>
+                            <UriTagsInput
                               id={field.name}
                               value={controlField.value}
                               onChange={controlField.onChange}
+                              placeholder="输入地址后按回车"
                             />
-                          </FormField>
-                        )}
-                      />
-                    ))}
+                            {fieldState.error?.message ? (
+                              <p className={styles.fieldError} role="alert">
+                                {fieldState.error.message}
+                              </p>
+                            ) : null}
+                          </div>
+                        </div>
+                      )}
+                    />
+                  ))}
+
+                  <div className={styles.tokenSection}>
+                    <div className={styles.subSectionHeader}>
+                      <h3>令牌有效期</h3>
+                      <p>留空使用系统默认值；Refresh Token 绝对有效期填 0 表示不设绝对上限。</p>
+                    </div>
+                    <div className={styles.durationGrid}>
+                      {durationFields.map(field => (
+                        <Controller
+                          key={`${field.name}-${configResetVersion}`}
+                          name={field.name}
+                          control={configForm.control}
+                          render={({ field: controlField, fieldState }) => (
+                            <div className={styles.durationItem}>
+                              <FormField
+                                label={field.label}
+                                htmlFor={field.name}
+                                description={field.description}
+                                error={fieldState.error?.message}
+                              >
+                                <DurationInput
+                                  id={field.name}
+                                  value={controlField.value}
+                                  onChange={controlField.onChange}
+                                />
+                              </FormField>
+                            </div>
+                          )}
+                        />
+                      ))}
+                    </div>
                   </div>
                 </div>
-              ),
-            },
-            {
-              value: 'auth',
-              label: '认证方式',
-              content: (
-                <div className={`${styles.tabContent} py-5`}>
-                  {idpError ? (
-                    <Alert
-                      variant="error"
-                      title="应用身份源加载失败"
-                      action={<Button onClick={refreshIdpConfigs}>重试</Button>}
-                    />
-                  ) : idpLoading || sortingIdp ? (
-                    <div className="flex min-h-40 items-center justify-center">
-                      <Spinner />
-                    </div>
-                  ) : !idpConfigs?.length ? (
-                    <Empty
-                      title="尚未配置身份源"
-                      description="添加后，应用即可使用该身份源完成认证。"
-                      actions={
-                        <Button type="button" onClick={openCreateIdp}>
-                          <Plus />
-                          添加身份源
-                        </Button>
-                      }
-                    />
-                  ) : (
-                    <>
-                      <p className={styles.idpListHint}>拖动手柄可调整身份源的优先级。</p>
-                      <DndContext
-                        sensors={sensors}
-                        collisionDetection={closestCenter}
-                        onDragEnd={handleDragEnd}
-                      >
-                        <SortableContext
-                          items={idpConfigs.map(item => item.type)}
-                          strategy={verticalListSortingStrategy}
-                        >
-                          <div className={styles.idpList}>
-                            {idpConfigs.map(idp => (
-                              <SortableIdpCard
-                                key={idp.type}
-                                idp={idp}
-                                onEdit={openEditIdp}
-                                onDelete={setPendingDelete}
-                              />
-                            ))}
-                          </div>
-                        </SortableContext>
-                      </DndContext>
-                    </>
-                  )}
-                </div>
-              ),
-            },
-            {
-              value: 'relations',
-              label: '关联关系',
-              content: (
-                <ServicePermissionsView
-                  appId={appId!}
-                  appName={data.name}
-                  appLogoUrl={resolveBrandLogoUrl(data.logo_url, data.app_id)}
-                  data={serviceRelations ?? []}
-                  loading={relationsLoading}
-                  error={relationsError}
-                  onRetry={refreshRelations}
-                  onNavigateToService={id => navigate(`/services/${id}`)}
-                  onRelationsChange={refreshRelations}
+              </section>
+            </div>
+          ) : null}
+
+          {activeTab === 'auth' ? (
+            <div className={styles.authContent}>
+              {idpError ? (
+                <Alert
+                  variant="error"
+                  title="应用身份源加载失败"
+                  action={<Button onClick={refreshIdpConfigs}>重试</Button>}
                 />
-              ),
-            },
-          ]}
-        />
-      </Card>
+              ) : idpLoading || sortingIdp ? (
+                <div className="flex min-h-40 items-center justify-center">
+                  <Spinner />
+                </div>
+              ) : !idpConfigs?.length ? (
+                <Empty
+                  title="尚未配置身份源"
+                  description="添加后，应用即可使用该身份源完成认证。"
+                  actions={
+                    <Button type="button" onClick={openCreateIdp}>
+                      <Plus />
+                      添加身份源
+                    </Button>
+                  }
+                />
+              ) : (
+                <>
+                  <p className={styles.tabHint}>
+                    拖动手柄可调整登录页展示的身份源优先级 · 共 {idpConfigs.length} 个身份源
+                  </p>
+                  <DndContext
+                    sensors={sensors}
+                    collisionDetection={closestCenter}
+                    onDragEnd={handleDragEnd}
+                  >
+                    <SortableContext
+                      items={idpConfigs.map(item => item.type)}
+                      strategy={verticalListSortingStrategy}
+                    >
+                      <div className={styles.idpList}>
+                        {idpConfigs.map(idp => (
+                          <SortableIdpCard
+                            key={idp.type}
+                            idp={idp}
+                            onEdit={openEditIdp}
+                            onDelete={setPendingDelete}
+                          />
+                        ))}
+                      </div>
+                    </SortableContext>
+                  </DndContext>
+                </>
+              )}
+            </div>
+          ) : null}
+
+          {activeTab === 'relations' ? (
+            <ServicePermissionsView
+              appId={appId!}
+              appName={data.name}
+              appLogoUrl={resolveBrandLogoUrl(data.logo_url, data.app_id)}
+              data={serviceRelations ?? []}
+              loading={relationsLoading}
+              error={relationsError}
+              view={relationsView}
+              addOpen={addRelationOpen}
+              onAddOpenChange={setAddRelationOpen}
+              onRetry={refreshRelations}
+              onNavigateToService={id => navigate(`/services/${id}`)}
+              onRelationsChange={refreshRelations}
+            />
+          ) : null}
+        </div>
+      </div>
 
       <Dialog
         open={clientSecret !== null}
@@ -888,7 +1183,7 @@ export function Detail() {
                   placeholder="选择身份源类型"
                   options={availableIdpTypes.map(type => ({
                     value: type,
-                    label: IDP_TYPE_LABELS[type] ?? type,
+                    label: getIdpTypeLabel(type),
                   }))}
                 />
               </FormField>
@@ -943,7 +1238,7 @@ export function Detail() {
         open={pendingDelete !== null}
         onOpenChange={open => !open && setPendingDelete(null)}
         title="删除身份源"
-        description={`确定删除“${pendingDelete ? (IDP_TYPE_LABELS[pendingDelete.type] ?? pendingDelete.type) : ''}”配置？`}
+        description={`确定删除“${pendingDelete ? getIdpTypeLabel(pendingDelete.type) : ''}”配置？`}
         footer={
           <>
             <Button type="button" variant="outline" onClick={() => setPendingDelete(null)}>
